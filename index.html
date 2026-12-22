@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1e4d2b">
+<script>try{var pk=localStorage.getItem('fb-theme-pick'),t=pk==='dark'||pk==='light'?pk:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;if(t==='dark')document.querySelector('meta[name=theme-color]').setAttribute('content','#14231a')}catch(e){document.documentElement.dataset.theme='light'}</script>
+<script>try{var q=new URLSearchParams(location.search),v=q.get('v');if(v!=='builder'&&!q.has('from')&&!q.has('special'))location.replace('home/'+(v==='stand'?'?v=stand':'')+location.hash)}catch(e){}</script>
+<title>Florabella Vase Builder</title>
+<link rel="icon" href="mark.svg?v=m" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Florabella">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@400..800&display=swap" rel="stylesheet">
+<style>
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:fbOut .4s cubic-bezier(.22,.8,.24,1) both}
+::view-transition-new(root){animation:fbIn .42s cubic-bezier(.22,.8,.24,1) both}
+@keyframes fbOut{to{opacity:0;transform:scale(.985) translateY(-10px);filter:blur(3px)}}
+@keyframes fbIn{from{opacity:0;transform:scale(1.012) translateY(12px);filter:blur(3px)}}
+::view-transition-group(fb-brand){animation-duration:.42s;animation-timing-function:cubic-bezier(.22,.8,.24,1)}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+a.word[data-home]{view-transition-name:fb-brand}
+/* Florabella vase builder, look A "Market stand" (Moo's pick, Dec 7): the stand's green sign and yellow umbrellas.
+   Every drawn flower on one screen with − n +, the vase pinned on top, ready-made bouquets, and the stand's details. */
+:root{
+  color-scheme:light;--spring:cubic-bezier(.22,1,.36,1);--bounce:cubic-bezier(.34,1.56,.64,1);
+  --bg:#fff8e6;--card:#fff;--ink:#1d3a26;--mut:#6f7a62;--line:#efe2bf;--green:#1e4d2b;--green2:#2a6339;--sun:#ffd23f;--sun2:#f2bd22;--disc:#fff0b8;
+  --on-green:#ffd23f;--stem:#4f8a3f;--leaf:#6faf56;--leaf2:#3f7a35;
+  --display:'DM Serif Display',Georgia,serif;--ui:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --shadow:0 1px 0 var(--line),0 4px 12px -6px rgba(30,60,30,.18);
+}
+@media all{:root[data-theme=dark]{
+  color-scheme:dark;--bg:#14231a;--card:#1d3124;--ink:#fff3d1;--mut:#b5bfa5;--line:#2c4434;--disc:#2a4031;
+  --shadow:0 1px 0 rgba(0,0,0,.25),0 6px 16px -8px rgba(0,0,0,.5);
+}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14231a;--card:#1d3124;--ink:#fff3d1;--mut:#b5bfa5;--line:#2c4434;--disc:#2a4031;--shadow:0 1px 0 rgba(0,0,0,.25),0 6px 16px -8px rgba(0,0,0,.5)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.35 var(--ui);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+a{color:inherit}
+:focus-visible{outline:2.5px solid var(--green);outline-offset:2px}
+:root[data-theme=dark] :focus-visible{outline-color:var(--sun)}
+.defs{position:absolute;width:0;height:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* the sign */
+.hdr{position:relative;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 12px;background:var(--green);color:#fff8e6}
+.hdr::after{content:"";position:absolute;left:0;right:0;bottom:-11px;height:12px;background:radial-gradient(circle at 50% 0,var(--sun) 9.5px,transparent 10px) 0 0/20px 12px repeat-x;filter:drop-shadow(0 2px 0 rgba(30,77,43,.14))}
+.brand{display:flex;flex-direction:column;line-height:1}
+.word{font:italic 400 32px/1 var(--display);color:var(--sun);letter-spacing:-.01em}
+.tagl{margin-top:4px;font-size:11.5px;font-weight:500;color:#d9e7c9;letter-spacing:.02em}
+.visitbtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff8e6;font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+.visitbtn svg{width:16px;height:16px}
+.wrap{max-width:560px;margin:0 auto}
+
+/* the vase, pinned to the top */
+.vasebox{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:54% 1fr;align-items:end;gap:6px;padding:16px 14px 8px;background:var(--bg);transition:box-shadow .3s}
+.vasebox.stuck{box-shadow:0 10px 18px -14px rgba(0,0,0,.35)}
+.scene{position:relative;aspect-ratio:1;container-type:inline-size;isolation:isolate}
+.ground{position:absolute;left:8%;right:8%;bottom:0;height:4.5cqw;border-radius:999px;background:linear-gradient(var(--sun),var(--sun2));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 6px 10px -6px rgba(120,90,0,.5)}
+.vase{position:absolute;inset:0;width:100%;height:100%;z-index:2;overflow:visible;pointer-events:none}
+.fw{position:absolute;width:0;height:0;left:50cqw;top:calc(var(--py)*1cqw);transform:rotate(calc(var(--a)*1deg));transition:transform .75s var(--spring);pointer-events:none}
+.fw .stem{position:absolute;bottom:0;left:-.625cqw;width:1.25cqw;height:1cqw;border-radius:1.25cqw;background:var(--stem);transform-origin:50% 100%;transform:scaleY(var(--L));transition:transform .75s var(--spring)}
+.fw .lf{position:absolute;left:0;top:0;width:10cqw;height:5.7cqw;margin-top:-2.85cqw;transform-origin:0 50%;transform:translateY(calc(var(--L)*-.45cqw)) rotate(calc(var(--lr)*1deg));transition:transform .75s var(--spring)}
+.fw .hd{position:absolute;left:0;top:0;width:30cqw;height:30cqw;margin:-15cqw 0 0 -15cqw;transform:translateY(calc(var(--L)*-1cqw)) rotate(calc(var(--r)*1deg)) scale(var(--k));transition:transform .75s var(--spring),opacity .3s}
+.fw svg{display:block;width:100%;height:100%;overflow:visible}
+.fw.grow .stem{transform:scaleY(0)}
+.fw.grow .lf{transform:translateY(0) scale(0)}
+.fw.grow .hd{transform:translateY(0) scale(.15);opacity:0}
+.fw.gone .stem{transform:scaleY(0);transition:transform .45s cubic-bezier(.5,0,.75,0)}
+.fw.gone .lf{transform:translateY(0) scale(0);transition-duration:.3s}
+.fw.gone .hd{transform:translateY(2cqw) scale(.1);opacity:0;transition:transform .45s cubic-bezier(.5,0,.75,0),opacity .4s}
+.mini .fw,.mini .fw *{transition:none!important}
+.empty{position:absolute;left:4%;right:4%;top:16cqw;z-index:3;margin:0;text-align:center;font:400 clamp(15px,8cqw,19px)/1.15 var(--display);color:var(--mut);transition:opacity .4s}
+.has .empty{opacity:0}
+.sum{display:flex;flex-direction:column;gap:2px;padding-bottom:4px;min-width:0}
+.sum .lbl{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--mut)}
+.sum .n{display:inline-block;font-size:15px;font-weight:600}
+.sum .t{display:inline-block;font:400 44px/1 var(--display);font-variant-numeric:tabular-nums}
+.acts{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 16px;border-radius:999px;font-weight:700;font-size:15px;white-space:nowrap;text-decoration:none;transition:transform .25s var(--spring),opacity .3s,background-color .3s,color .3s}
+.btn:active{transform:scale(.96)}
+.btn.pri{background:var(--green);color:var(--on-green)}
+:root[data-theme=dark] .btn.pri{background:var(--sun);color:#14231a}
+@media all{:root[data-theme=dark] .btn.pri{background:var(--sun);color:#14231a}}
+.btn.sec{border:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent)}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+
+/* pick flowers / ready to go */
+.pal{padding:6px 12px 8px}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:0 0 9px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--green) 9%,transparent)}
+.seg button{position:relative;z-index:1;height:34px;border-radius:999px;font-size:14.5px;font-weight:650;color:var(--mut);transition:color .3s}
+.seg button[aria-selected=true]{color:var(--ink)}
+.seg i{position:absolute;left:3px;top:3px;bottom:3px;width:calc(50% - 3px);border-radius:999px;background:var(--card);box-shadow:0 1px 3px rgba(30,60,30,.18);transform:translateX(calc(var(--i,0)*100%));transition:transform .45s var(--spring)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;padding:7px 4px 5px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);text-align:center;transition:box-shadow .3s}
+.tile.on{box-shadow:0 0 0 2px var(--green)}
+:root[data-theme=dark] .tile.on{box-shadow:0 0 0 2px var(--sun)}
+@media all{:root[data-theme=dark] .tile.on{box-shadow:0 0 0 2px var(--sun)}}
+.art{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--disc)}
+.art svg{width:45px;height:45px;overflow:visible}
+.tile.pop .art svg{animation:pop .4s var(--bounce)}
+@keyframes pop{35%{transform:scale(.82)}}
+.price{position:absolute;top:-2px;right:-6px;padding:1px 5px;border-radius:999px;background:var(--card);font-size:10.5px;font-weight:700;color:var(--mut);box-shadow:0 0 0 1px var(--line)}
+.tile .nm{margin-top:4px;max-width:100%;font-size:12px;font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:84px;margin-top:4px}
+.step button{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;font-size:17px;font-weight:600;line-height:1;transition:transform .2s var(--spring),opacity .3s}
+.step button:active{transform:scale(.86)}
+.step .m{border:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.step .m[aria-disabled=true]{opacity:.3}
+.step .p{background:var(--green);color:var(--on-green)}
+:root[data-theme=dark] .step .p{background:var(--sun);color:#14231a}
+@media all{:root[data-theme=dark] .step .p{background:var(--sun);color:#14231a}}
+.step output{min-width:16px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rc{display:flex;flex-direction:column;padding:10px 10px 12px;border-radius:20px;background:var(--card);box-shadow:var(--shadow)}
+.rc .scene{border-radius:14px;background:color-mix(in srgb,var(--sun) 16%,var(--bg))}
+.rc h3{margin:10px 2px 0;font:400 19px/1.1 var(--display)}
+.rc p{margin:3px 2px 0;font-size:13px;color:var(--mut)}
+.rc .btn{height:38px;margin-top:10px;font-size:14px}
+.tp{animation:tin .35s var(--spring)}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}}
+
+/* the stand */
+.visit{padding:22px 12px 8px}
+.vcard{position:relative;padding:30px 20px 22px;border-radius:24px;background:var(--green);color:#fff8e6;overflow:hidden}
+.vcard::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:radial-gradient(circle at 50% 0,var(--sun) 9.5px,transparent 10px) 0 0/20px 12px repeat-x}
+.eyebrow{margin:0;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#d9e7c9}
+.vcard h2{margin:8px 0 0;max-width:14ch;font:italic 400 32px/1.02 var(--display);color:var(--sun)}
+.facts{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:16px 0 0;padding:0}
+.facts b{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#bcd3ad}
+.facts span{display:block;margin-top:2px;font-size:14.5px;line-height:1.3}
+.vbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn.yel{background:var(--sun);color:#1e4d2b}
+.btn.ghost{border:1.5px solid rgba(255,248,230,.4);color:#fff8e6}
+.foot{margin:14px 16px calc(24px + env(safe-area-inset-bottom));font-size:12px;color:var(--mut);text-align:center}
+.fly{position:fixed;z-index:60;width:50px;height:50px;pointer-events:none;will-change:transform}
+.fly svg{width:100%;height:100%;overflow:visible}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;background:var(--green);color:#fff8e6;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);white-space:nowrap;transform:translate(-50%,14px);opacity:0;pointer-events:none;transition:opacity .3s var(--spring),transform .3s var(--spring)}
+.toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.toast button{height:32px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.14);color:var(--sun);font-weight:700}
+
+/* checkout */
+.sheet{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center}
+.scrim{position:absolute;inset:0;background:rgba(15,12,8,.45);opacity:0;transition:opacity .4s var(--spring)}
+.pane{position:relative;display:flex;flex-direction:column;width:100%;max-width:560px;max-height:92dvh;background:var(--bg);border-radius:26px 26px 0 0;transform:translateY(105%);transition:transform .55s var(--spring)}
+.sheet.show .scrim{opacity:1}
+.sheet.show .pane{transform:none}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 6px 20px}
+.ph h2{margin:0;font:400 30px/1 var(--display);outline:none}
+.x{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent);font-size:20px}
+.pb{overflow-y:auto;overscroll-behavior:contain;padding:0 20px max(20px,env(safe-area-inset-bottom))}
+.grp{margin:16px 0 6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.lines{list-style:none;margin:0;padding:0}
+.lines li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lines .ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--disc)}
+.lines .ic svg{width:34px;height:34px;overflow:visible}
+.lines .nm{flex:1;min-width:0}
+.lines .nm b{display:block;font-size:15px;font-weight:600}
+.lines .nm span{font-size:12.5px;color:var(--mut)}
+.lines .lt{min-width:42px;white-space:nowrap;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);font-size:14.5px;font-weight:500;transition:background-color .3s,color .3s,border-color .3s}
+.chips button span{color:var(--mut)}
+.chips button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.chips button[aria-pressed=true] span{color:inherit;opacity:.8}
+.how{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.how label{position:relative;display:block;padding:12px 14px;border-radius:16px;border:1.5px solid var(--line);cursor:pointer}
+.how input{position:absolute;opacity:0}
+.how b{display:block}
+.how span{font-size:13px;color:var(--mut)}
+.how label:has(input:checked){border-color:var(--green)}
+.how label:has(input:focus-visible){outline:2.5px solid var(--green);outline-offset:2px}
+.field{margin-top:12px}
+.field label{display:block;margin-bottom:5px;font-size:13px;font-weight:600;color:var(--mut)}
+.field input{width:100%;height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:16px}
+.field input:focus{outline:none;border-color:var(--green)}
+.field.bad input{border-color:#c8102e;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.tot{margin:16px 0 0}
+.tot div{display:flex;justify-content:space-between;padding:3px 0;color:var(--mut)}
+.tot div:last-child{margin-top:6px;padding-top:10px;border-top:1px solid var(--line);font-size:19px;font-weight:700;color:var(--ink)}
+.tot dt,.tot dd{margin:0}
+.pay{width:100%;height:54px;margin-top:16px;font-size:16.5px}
+.fine{margin:10px 0 0;font-size:12px;color:var(--mut);text-align:center}
+.done{padding:20px 8px 30px;text-align:center}
+.done .tick{display:grid;place-items:center;width:70px;height:70px;margin:4px auto 12px;border-radius:50%;background:var(--sun);color:#1e3b26;font-size:34px;animation:pin .6s var(--bounce)}
+@keyframes pin{from{transform:scale(.3);opacity:0}}
+.done h3{margin:0;font:400 30px/1.1 var(--display);outline:none}
+.done p{margin:8px auto 0;max-width:30ch;color:var(--mut)}
+
+/* tablet and laptop: the vase on the left, everything else on the right */
+@media (min-width:860px){
+  .hdr{padding:16px 28px 18px}
+  .word{font-size:40px}
+  .wrap{max-width:1120px}
+  .main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:28px;align-items:start;padding:0 28px}
+  .vasebox{top:20px;grid-template-columns:1fr;gap:14px;margin-top:22px;padding:22px;border-radius:26px;background:var(--card);box-shadow:var(--shadow)}
+  .vasebox.stuck{box-shadow:var(--shadow)}
+  .sum{display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:12px}
+  .sum .acts{grid-column:1/-1;flex-direction:row}
+  .sum .acts .btn{flex:1}
+  .pal{padding:22px 0 8px}
+  .seg{max-width:360px}
+  .grid{gap:12px}
+  .tile{padding:12px 6px 10px}
+  .art{width:72px;height:72px}
+  .art svg{width:62px;height:62px}
+  .tile .nm{font-size:13.5px}
+  .rgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .visit{padding:28px 0 8px}
+  .vcard{padding:40px 36px 30px}
+  .vcard h2{font-size:42px;max-width:none}
+  .facts{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .sheet{align-items:center}
+  .pane{border-radius:26px;max-height:88vh}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* realistic flowers (Dr Phil, Dec 8): photo cut-outs from Wikimedia Commons in place of the drawings */
+.fw img,.art img,.fly img,.lines .ic img{display:block;object-fit:contain;-webkit-user-drag:none;user-select:none}
+.fw .hd img{width:100%;height:100%;filter:drop-shadow(0 .5cqw .7cqw rgba(25,45,20,.28))}
+.fw .stem{background:linear-gradient(90deg,#3d6e2f,#5f9447 45%,#3d6e2f)}
+.art{background:radial-gradient(circle at 50% 42%,#fff 0,var(--disc) 72%)}
+.art img{width:50px;height:50px;filter:drop-shadow(0 2px 2px rgba(25,45,20,.22))}
+.tile.pop .art img{animation:pop .4s var(--bounce)}
+.fly img{width:100%;height:100%;filter:drop-shadow(0 3px 4px rgba(25,45,20,.3))}
+.lines .ic img{width:36px;height:36px}
+.cred{margin:8px 0 0;font-size:11px;color:var(--mut);text-align:center}.cred summary{cursor:pointer}.cred ul{list-style:none;margin:6px 0 0;padding:0;line-height:1.5}.cred a{color:inherit}
+@media all{:root[data-theme=dark] .art{background:radial-gradient(circle at 50% 42%,#33503d 0,var(--disc) 72%)}}
+@media (min-width:700px){.art img{width:66px;height:66px}}
+.tile.out{opacity:.62;transition:opacity .35s var(--spring)}
+.tile.out .art img{filter:grayscale(1) opacity(.7)}
+.oos{margin-top:6px;padding:2px 8px;border-radius:999px;background:var(--line);font-size:10.5px;font-weight:700;color:var(--mut)}
+.shoplink{display:block;margin:10px auto 0;font-size:12px;color:var(--mut);text-align:center}
+.rc .tag{align-self:flex-start;margin:10px 2px -4px;padding:2px 9px;border-radius:999px;background:var(--sun);color:#1d3a26;font-size:11px;font-weight:700}
+/* stems under the water follow their flower: from the mouth, leaning gently back toward the base */
+.fw .sub{position:absolute;left:-.55cqw;top:0;width:1.1cqw;height:calc(var(--sd)*1cqw);border-radius:1cqw;background:var(--stem);opacity:.78;transform-origin:50% 0;transform:rotate(calc(var(--a)*-.6deg));transition:transform .75s var(--spring),opacity .3s}
+.fw.grow .sub{transform:rotate(calc(var(--a)*-.6deg)) scaleY(0);opacity:0}
+.fw.gone .sub{transform:rotate(calc(var(--a)*-.6deg)) scaleY(0);opacity:0;transition:transform .45s cubic-bezier(.5,0,.75,0),opacity .3s}
+/* v2f: studio look */
+:root{--bg:#f4f1ea;--line:#e6e1d5;--disc:#f2efe7;--lit:rgba(255,255,255,.75);--shade:rgba(45,35,15,.34);--stem:#4a7a3a;--scn1:#ece8de;--scn2:#e0dbce}
+@media all{:root[data-theme=dark]{--bg:#121a15;--card:#1b261f;--line:#28362d;--disc:#26352b;--lit:rgba(255,255,255,.07);--shade:rgba(0,0,0,.55);--scn1:#25342a;--scn2:#19241d}}
+:root[data-theme=dark]{--bg:#121a15;--card:#1b261f;--line:#28362d;--disc:#26352b;--lit:rgba(255,255,255,.07);--shade:rgba(0,0,0,.55);--scn1:#25342a;--scn2:#19241d}
+.hdr::after{display:none}
+.hdr{box-shadow:0 10px 22px -16px rgba(0,0,0,.55)}
+.word{color:#f0d789}
+.ground{left:12%;right:12%;bottom:-.6cqw;height:5.5cqw;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,var(--shade),transparent 70%);box-shadow:none}
+.rc .scene{background:radial-gradient(ellipse 80% 70% at 50% 60%,var(--lit),transparent 75%),linear-gradient(var(--scn1),var(--scn2))}
+.rc .tag{background:#eee2b6;color:#4a3f14}
+@media (max-width:699px){.vasebox{background:radial-gradient(ellipse 48% 52% at 28% 52%,var(--lit),transparent 100%),var(--bg)}}
+/* v2g: a real studio backdrop (linen wall, window light, oak table), Vase or Wrap, the empty start */
+:root{--wall:#efe9dd;--table:#d9c3a0;--table2:#c4a87f;--tedge:rgba(255,250,238,.85);--wallshade:rgba(70,50,20,.16)}
+@media all{:root[data-theme=dark]{--wall:#1a231d;--table:#3b2d20;--table2:#2a2018;--tedge:rgba(255,235,200,.12);--wallshade:rgba(0,0,0,.45)}}
+:root[data-theme=dark]{--wall:#1a231d;--table:#3b2d20;--table2:#2a2018;--tedge:rgba(255,235,200,.12);--wallshade:rgba(0,0,0,.45)}
+.studio,.vasebox{background:url(p/linen.webp?v=g) 0 0/192px 192px,radial-gradient(ellipse 70% 90% at 18% 8%,var(--lit),transparent 70%),linear-gradient(180deg,var(--wall),color-mix(in srgb,var(--wall) 88%,#000));background-blend-mode:overlay,normal,normal}
+.vasebox{overflow:hidden;overflow:clip}
+.scene::before{content:"";position:absolute;z-index:-1;left:-100vw;right:-100vw;top:84%;bottom:-40px;background:url(p/oak.webp?v=g) 0 0/512px 96px,linear-gradient(180deg,var(--table),var(--table2));background-blend-mode:overlay,normal;box-shadow:0 -1px 0 var(--tedge),0 -14px 18px -10px var(--wallshade)}
+.scene::after{content:"";position:absolute;z-index:-1;left:-100vw;right:-100vw;top:84%;height:2px;background:var(--tedge);opacity:.7}
+.mini::before,.mini::after{display:none}
+.sum{position:relative;z-index:1;align-self:stretch;justify-content:flex-end}
+.sum .lbl,.sum .n,.sum .t{text-shadow:0 1px 0 color-mix(in srgb,var(--wall) 70%,transparent)}
+@media (max-width:859px){.vasebox{padding-top:12px;padding-bottom:12px}.vasebox .acts{margin-top:8px;gap:6px}.vasebox .btn{height:40px}}
+.vasebox .btn.sec{background:color-mix(in srgb,var(--card) 72%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-color:color-mix(in srgb,var(--ink) 16%,transparent)}
+@media (min-width:860px){.vasebox{background:var(--card);overflow:visible}.vasebox .scene{border-radius:18px;overflow:hidden}.vasebox .scene:not(.mini){background:url(p/linen.webp?v=g) 0 0/192px 192px,radial-gradient(ellipse 70% 90% at 18% 8%,var(--lit),transparent 70%),linear-gradient(180deg,var(--wall),color-mix(in srgb,var(--wall) 88%,#000));background-blend-mode:overlay,normal,normal}.scene::before,.scene::after{left:0;right:0}.sum .ms{grid-column:1/-1;max-width:260px}}
+/* vase or wrap */
+.ms{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:0 0 6px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ms button{position:relative;z-index:1;display:block;height:26px;padding:0 6px;border-radius:999px;font-size:13.5px;font-weight:650;line-height:26px;text-align:center;white-space:nowrap;color:var(--mut);transition:color .3s}
+.ms button small{margin-left:4px;font-size:10.5px;font-weight:600;line-height:1;opacity:.75}
+.ms button[aria-checked=true]{color:var(--ink)}
+.ms i{position:absolute;left:3px;top:3px;bottom:3px;width:calc(50% - 3px);border-radius:999px;background:var(--card);box-shadow:0 1px 3px rgba(30,60,30,.18);transform:translateX(calc(var(--i,0)*100%));transition:transform .45s var(--spring)}
+.vase{transform-origin:50% 96%;transition:opacity .4s var(--spring),transform .5s var(--spring)}
+.wrapb,.wrapf{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;opacity:0;transform-origin:50% 100%;transform:translateY(5cqw) scale(.86,.7);transition:opacity .35s var(--spring),transform .55s var(--spring)}
+.wrapb{z-index:1}.wrapf{z-index:95}
+.wrapm .vase{opacity:0;transform:scale(.88)}
+.wrapm .wrapb,.wrapm .wrapf{opacity:1;transform:none}
+.wrapm .wrapf{transition-delay:.06s}
+.ground{transition:left .5s var(--spring),right .5s var(--spring)}
+.wrapm .ground{left:30%;right:30%}
+.stems{position:absolute;inset:0;z-index:1;width:100%;height:100%;overflow:visible;pointer-events:none}
+.stems path{fill:none;stroke-linecap:round}
+.fw .bp{position:absolute;width:0;height:0}
+/* the empty start */
+.empty{display:flex;flex-direction:column;align-items:center;gap:6px}
+.empty p{margin:0;animation:breathe 3.6s ease-in-out infinite}
+.empty button{font:500 12.5px/1 var(--ui);color:var(--mut);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--mut) 45%,transparent);padding:8px 6px}
+.has .empty{pointer-events:none}
+@keyframes breathe{50%{opacity:.62}}
+.clr{margin-left:8px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;color:var(--mut);background:color-mix(in srgb,var(--ink) 7%,transparent);opacity:0;transform:scale(.85);pointer-events:none;transition:opacity .3s var(--spring),transform .35s var(--spring);vertical-align:2px}
+.clr.on{opacity:1;transform:none;pointer-events:auto}
+.tot small,dt small{font-weight:500;color:var(--mut)}
+/* v2h: the whole page sits on the linen wall (light and dark), the vase card is a studio with its table, wide screens use the room */
+html,body{background:url(p/linen.webp?v=g) 0 0/192px 192px,radial-gradient(ellipse 60% 50% at 20% 0,var(--lit),transparent 70%) fixed,var(--wall);background-blend-mode:overlay,normal,normal}
+.tile,.rc{background:color-mix(in srgb,var(--card) 94%,transparent)}
+@media (min-width:860px){
+  .vasebox{background:url(p/linen.webp?v=g) 0 0/192px 192px,radial-gradient(ellipse 70% 60% at 22% 10%,var(--lit),transparent 70%),linear-gradient(180deg,var(--wall),color-mix(in srgb,var(--wall) 86%,#000));background-blend-mode:overlay,normal,normal;overflow:hidden;box-shadow:0 1px 0 var(--line),0 18px 40px -22px rgba(40,30,10,.45)}
+  .vasebox .scene,.vasebox .scene:not(.mini){background:none;border-radius:0;overflow:visible}
+  .vasebox .scene::before,.vasebox .scene::after{left:-22px;right:-22px}
+  .vasebox .scene::before{bottom:-300px}
+  .vasebox .sum{padding-top:6px}
+  .vasebox .btn.sec{background:color-mix(in srgb,var(--card) 60%,transparent)}
+}
+@media (min-width:1200px){
+  .wrap{max-width:1320px}
+  .main{grid-template-columns:460px minmax(0,1fr);gap:40px;padding:0 40px}
+  .vasebox{padding:26px}
+}
+@media (min-width:1500px){
+  .wrap{max-width:1480px}
+  .main{grid-template-columns:520px minmax(0,1fr)}
+  .grid{gap:16px}
+}
+/* v2i: Custom bouquet card and the light/dark switch */
+.rc.cu .scene{overflow:hidden}
+.rc p{flex:1 0 auto}
+.tg{width:36px!important;height:36px!important}
+.loose{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.rc.cu .scene .fw img{filter:brightness(0) invert(.78) sepia(.3) hue-rotate(45deg) saturate(.8)}
+:root[data-theme=dark] .rc.cu .scene .fw img{filter:brightness(0) invert(.3) sepia(.35) hue-rotate(60deg) saturate(.8)}
+.rc.cu .scene .stems path{stroke:#b7bfac!important}
+:root[data-theme=dark] .rc.cu .scene .stems path{stroke:#4a5446!important}
+.rc.cu .qm{position:absolute;z-index:60;left:50%;top:30%;transform:translate(-50%,-50%);font:italic 400 clamp(52px,16vw,84px)/1 var(--display);color:#24502f;text-shadow:0 0 18px rgba(255,252,240,.9),0 0 4px rgba(255,252,240,.9);pointer-events:none;animation:qm 3.4s ease-in-out infinite}
+@keyframes qm{50%{transform:translate(-50%,calc(-50% - 3px))}}
+:root[data-theme=dark] .rc.cu .qm{color:#ffd133;text-shadow:0 0 18px rgba(10,20,14,.9)}
+@media (prefers-reduced-motion:reduce){.rc.cu .qm{animation:none}}
+.rc .tag.cut{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.tg{position:fixed;z-index:70;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent),0 6px 16px -8px rgba(0,0,0,.35);opacity:.82;transition:opacity .3s,transform .35s var(--spring)}
+.tg:hover,.tg:focus-visible{opacity:1}.tg:active{transform:scale(.92)}
+.tg svg{grid-area:1/1;width:19px;height:19px;transition:opacity .3s,transform .55s var(--spring)}
+.tg .mo{opacity:0;transform:rotate(-70deg) scale(.55)}
+:root[data-theme=dark] .tg .su{opacity:0;transform:rotate(70deg) scale(.55)}
+:root[data-theme=dark] .tg .mo{opacity:1;transform:none}
+body:has(.toast.show) .tg,body:has(#sheet:not([hidden])) .tg{opacity:0;pointer-events:none}
+.tt,.tt *{transition:background-color .32s ease,color .32s ease,border-color .32s ease,box-shadow .32s ease,fill .32s ease,stroke .32s ease!important}
+@media (prefers-reduced-motion:reduce){.tg,.tg svg{transition:none}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+/* v2m: a way home (‹ and the title), the "Leave your vase?" check, the new flower mark */
+.hdr{justify-content:flex-start}
+.hdr .visitbtn{margin-left:auto}
+.back{flex:none;display:grid;place-items:center;width:34px;height:34px;margin-left:-6px;border-radius:50%;color:#fff8e6;background:rgba(255,255,255,.1);transition:background-color .25s,transform .3s var(--spring)}
+.back svg{width:18px;height:18px;transition:transform .3s var(--spring)}
+.back:hover{background:rgba(255,255,255,.18)}
+.back:hover svg{transform:translateX(-2px)}
+.back:active{transform:scale(.9)}
+a.word{display:inline-flex;align-items:center;gap:6px;text-decoration:none;transition:opacity .25s}
+a.word:active{opacity:.75}
+.word .mk{width:.9em;height:.9em;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
+.leave{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px}
+.lscrim{position:absolute;inset:0;background:rgba(14,26,18,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .3s ease}
+.lbox{position:relative;width:min(320px,100%);padding:22px 20px 18px;border-radius:24px;text-align:center;background:var(--card);color:var(--ink);box-shadow:0 24px 50px -18px rgba(0,0,0,.45);opacity:0;transform:translateY(14px) scale(.94);transition:opacity .28s ease,transform .38s var(--spring)}
+.leave.show .lscrim{opacity:1}
+.leave.show .lbox{opacity:1;transform:none}
+.lbox img{display:block;margin:0 auto 6px}
+.lbox h2{margin:0;font:400 24px/1.15 var(--display)}
+.lbox p{margin:6px 0 0;color:var(--mut);font-size:15px}
+.lbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+@media (prefers-reduced-motion: reduce){.lscrim,.lbox,.back,.back svg{transition:none}}
+</style>
+</head>
+<body>
+
+
+<svg class="defs" aria-hidden="true" focusable="false"><defs data-k="defs"></defs></svg>
+<header class="hdr">
+  <a class="back" href="home/" data-home aria-label="Back to the homepage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>
+  <div class="brand"><a class="word" href="home/" data-home><img class="mk" src="mark.svg?v=m" alt="" width="30" height="30">Florabella</a><span class="tagl">Fresh flowers · Downtown Crossing</span></div>
+  <a class="visitbtn" href="#visit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.4"/></svg>Visit</a>
+</header>
+<div class="wrap main">
+  <section class="vasebox" data-k="vasebox" aria-label="Your vase">
+    <div class="scene" data-k="scene">
+      <div class="ground"></div>
+      <svg class="vase" viewBox="0 0 100 100" aria-hidden="true" data-k="vase"></svg>
+      <svg class="wrapb" viewBox="0 0 100 100" aria-hidden="true" data-k="wrapb"></svg><svg class="wrapf" viewBox="0 0 100 100" aria-hidden="true" data-k="wrapf"></svg>
+      <div class="empty"><p data-k="hint">Tap a flower<br>to fill your vase</p><button data-fav>or start with a favorite</button></div>
+    </div>
+    <div class="sum">
+      <div class="ms" role="radiogroup" aria-label="Vase or wrap"><i aria-hidden="true"></i><button role="radio" aria-checked="true" data-mode="vase">Vase<small data-k="vfee"></small></button><button role="radio" aria-checked="false" data-mode="wrap">Wrap<small data-k="wfee"></small></button></div>
+      <div><span class="lbl" data-k="lbl">Your vase</span><br><b class="n" data-k="n">0 stems</b><button class="clr" data-clear tabindex="-1" aria-hidden="true">Clear</button></div>
+      <b class="t" data-k="t">$0</b>
+      <div class="acts">
+        <button class="btn pri" data-checkout aria-disabled="true">Checkout</button>
+        <button class="btn sec" data-extras>Add extras</button>
+      </div>
+    </div>
+  </section>
+  <div>
+    <section class="pal" aria-label="Flowers">
+      <div class="seg" role="tablist" aria-label="Shop"><i aria-hidden="true"></i><button role="tab" id="t0" aria-controls="p0" aria-selected="true" data-tab="0">Specials</button><button role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1" data-tab="1">Pick flowers</button></div>
+      <div class="tp" role="tabpanel" id="p0" aria-labelledby="t0"><div class="rgrid" data-k="rgrid"></div><p class="fine" data-k="nospec" hidden>No specials today. Build your own on Pick flowers.</p></div>
+      <div class="tp" role="tabpanel" id="p1" aria-labelledby="t1" hidden><div class="grid" data-k="grid"></div></div>
+    </section>
+    <section class="visit" id="visit" aria-labelledby="visit-h">
+      <div class="vcard">
+        <p class="eyebrow">Visit the stand</p>
+        <h2 id="visit-h">Find us under the yellow umbrellas</h2>
+        <ul class="facts">
+          <li><b>Where</b><span>Downtown Crossing, Boston</span></li>
+          <li><b>Hours</b><span>Every day, 9 to 7 (sample)</span></li>
+          <li><b>Pickup</b><span>Free, ready in about 20 minutes</span></li>
+          <li><b>Delivery</b><span>$10, close to the stand (sample)</span></li>
+        </ul>
+        <div class="vbtns"><a class="btn yel" href="https://www.google.com/maps/search/?api=1&amp;query=Florabella%20Flowers%20Downtown%20Crossing%20Boston" target="_blank" rel="noopener">Directions</a><a class="btn ghost" href="tel:+16178886488">Call the stand</a></div>
+      </div>
+    </section>
+    <p class="foot">Prices are per stem. A mockup for Dr Phil Florabella: the flowers, prices, vase price and hours are samples until Florabella sends its own.</p>
+    <a class="shoplink" href="admin.html">For Florabella: change your flowers</a>
+    <details class="cred"><summary>Flower photos: Wikimedia Commons</summary><ul data-k="cred"></ul></details>
+  </div>
+</div>
+<div class="leave" data-k="leave" hidden><div class="lscrim" data-stay></div><div class="lbox" role="alertdialog" aria-modal="true" aria-labelledby="lv-h" aria-describedby="lv-p"><img src="mark.svg?v=m" alt="" width="40" height="40"><h2 id="lv-h">Leave your vase?</h2><p id="lv-p">It’ll be saved for next time.</p><div class="lbtns"><button class="btn sec" data-stay>Stay</button><button class="btn pri" data-leave>Leave</button></div></div></div>
+<div class="toast" role="status" data-k="toast"><span data-k="toast-msg"></span><button data-undo>Undo</button></div>
+<p class="sr" aria-live="polite" data-k="live"></p>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="scrim" data-close></div>
+  <div class="pane" role="dialog" aria-modal="true" aria-labelledby="sh-h">
+    <div class="ph"><h2 id="sh-h" tabindex="-1">Your vase</h2><button class="x" data-close aria-label="Close">&times;</button></div>
+    <div class="pb">
+      <div data-k="order">
+        <div data-k="lines"></div>
+        <p class="grp" id="extras">Add something sweet</p>
+        <div class="chips" data-k="chips"></div>
+        <p class="grp">How do you want it?</p>
+        <div class="how" role="radiogroup" aria-label="Pickup or delivery">
+          <label><input type="radio" name="how" value="pickup" checked><b>Pickup</b><span>Free, at the stand</span></label>
+          <label><input type="radio" name="how" value="delivery"><b>Delivery</b><span>$10, nearby</span></label>
+        </div>
+        <div class="field" data-k="addr" hidden><label for="f-addr">Delivery address</label><input id="f-addr" autocomplete="street-address"></div>
+        <div class="field" data-k="f-name"><label for="f-name">Your name</label><input id="f-name" autocomplete="name"></div>
+        <div class="field"><label for="f-tel">Phone, for a text when it’s ready</label><input id="f-tel" type="tel" autocomplete="tel" inputmode="tel"></div>
+        <dl class="tot" data-k="tot"></dl>
+        <button class="btn pri pay" data-pay>Pay</button>
+        <p class="fine">Checkout by Square. This is a mockup, so nothing is charged.</p>
+      </div>
+      <div class="done" data-k="done" hidden><div class="tick">✓</div><h3 tabindex="-1" data-k="done-h">Thank you!</h3><p data-k="done-p"></p><button class="btn pri" style="margin:20px auto 0;width:220px" data-again>Start a new vase</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="vase.js?v=m"></script>
+<script src="flowers.js?v=m"></script>
+<script src="config.js?v=i"></script>
+<script>
+window.FLORABELLA_START = () => {
+// Drawn flowers for Florabella: each is a symbol around (0,0) in a -50..50 box, coloured by CSS variables
+// (--c1 main, --c2 shade, --c3 light, --cc centre, --cd centre dark, --cs seeds/spots, --stem).
+(function () {
+  const f = (n) => +n.toFixed(2);
+  const rot = (inner, a) => `<g transform="rotate(${f(a)})">${inner}</g>`;
+  const P = (d, fill, extra = '') => `<path d="${d}" style="fill:${fill}" ${extra}/>`;
+  const C = (x, y, r, fill, extra = '') => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" style="fill:${fill}" ${extra}/>`;
+  const E = (x, y, rx, ry, fill, extra = '') => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" style="fill:${fill}" ${extra}/>`;
+  const S = (d, stroke, w, extra = '') => `<path d="${d}" style="fill:none;stroke:${stroke};stroke-width:${w};stroke-linecap:round;stroke-linejoin:round" ${extra}/>`;
+  // a pointed petal from radius r0 out to r1, half-width w
+  const petal = (r0, r1, w) => { const L = r1 - r0; return `M0,${f(-r0)} C${f(w)},${f(-r0 - L * .28)} ${f(w * .92)},${f(-r1 + L * .3)} 0,${f(-r1)} C${f(-w * .92)},${f(-r1 + L * .3)} ${f(-w)},${f(-r0 - L * .28)} 0,${f(-r0)}Z`; };
+  // a rounded petal (spoon shaped)
+  const spoon = (r0, r1, w) => { const L = r1 - r0; return `M0,${f(-r0)} C${f(w * .7)},${f(-r0 - L * .2)} ${f(w)},${f(-r1 + w * .9)} ${f(w * .55)},${f(-r1 + w * .25)} C${f(w * .25)},${f(-r1 - w * .12)} ${f(-w * .25)},${f(-r1 - w * .12)} ${f(-w * .55)},${f(-r1 + w * .25)} C${f(-w)},${f(-r1 + w * .9)} ${f(-w * .7)},${f(-r0 - L * .2)} 0,${f(-r0)}Z`; };
+  const N = 'stroke="none"';
+
+  function rose() {
+    let s = '';
+    for (let i = 0; i < 5; i++) s += rot(E(0, -22, 17.5, 15, 'var(--c2)'), i * 72 + 8);
+    s += C(0, 0, 27, 'var(--c1)');
+    for (let i = 0; i < 5; i++) s += rot(E(0, -15, 13, 10, 'var(--c1)'), i * 72 + 44);
+    s += rot(S('M-4,-1 C-1,-6 6,-5 7,0 C8,6 1,10 -5,8 C-12,5 -12,-5 -6,-11 C0,-17 11,-16 16,-8 C21,0 18,11 9,16 C1,20 -9,19 -15,13', 'var(--c2)', 3.1), 0);
+    s += S('M-21,-7 C-18,-18 -7,-25 6,-23', 'var(--c3)', 2.8, 'opacity=".85"');
+    s += S('M14,-19 C19,-15 22,-9 23,-2', 'var(--c3)', 2.2, 'opacity=".6"');
+    return s;
+  }
+  function tulip() {
+    return '<g transform="scale(1.18 1)">' + P('M-21,-8 C-24,12 -13,30 0,30 C13,30 24,12 21,-8 C15,0 7,-4 0,-16 C-7,-4 -15,0 -21,-8Z', 'var(--c2)')
+      + P('M-21,-8 C-17,-23 -9,-31 -3,-33 C-6,-14 -7,8 0,30 C-13,30 -24,12 -21,-8Z', 'var(--c1)')
+      + P('M21,-8 C17,-23 9,-31 3,-33 C6,-14 7,8 0,30 C13,30 24,12 21,-8Z', 'var(--c1)')
+      + P('M0,-35 C10,-22 12,4 0,30 C-12,4 -10,-22 0,-35Z', 'var(--c2)', 'opacity=".55"')
+      + S('M-12,-18 C-15,-6 -15,8 -10,20', 'var(--c3)', 2.6, 'opacity=".8"')
+      + S('M3,-22 C5,-10 5,4 2,16', 'var(--c3)', 1.8, 'opacity=".5"') + '</g>';
+  }
+  function sunflower() {
+    let s = '';
+    for (let i = 0; i < 20; i++) s += rot(P(petal(15, 46, 6.6), 'var(--c2)'), i * 18 + 9);
+    for (let i = 0; i < 20; i++) s += rot(P(petal(15, 42, 6.2), 'var(--c1)'), i * 18);
+    for (let i = 0; i < 20; i++) s += rot(S('M0,-20 L0,-34', 'var(--c3)', 1.4, 'opacity=".55"'), i * 18);
+    s += C(0, 0, 20, 'var(--cc)') + C(0, 0, 15, 'var(--cd)');
+    for (let i = 1; i < 46; i++) { const r = 2.05 * Math.sqrt(i), a = i * 2.39996; s += C(Math.cos(a) * r, Math.sin(a) * r, .95, 'var(--cs)', N); }
+    s += S('M-11,-9 C-7,-13 -1,-14 4,-13', 'var(--cc)', 1.6, 'opacity=".9"');
+    return s;
+  }
+  function daisy() {
+    let s = '';
+    for (let i = 0; i < 24; i++) s += rot(P(spoon(11, 44, 4.4), 'var(--c1)'), i * 15);
+    for (let i = 0; i < 24; i++) s += rot(P(spoon(9, 28, 3.2), 'var(--c2)'), i * 15 + 7.5);
+    s += C(0, 0, 12, 'var(--cc)') + C(0, 0, 8.5, 'var(--c3)') + C(0, 0, 5, 'var(--cc)');
+    for (let i = 0; i < 12; i++) s += rot(C(0, -10.4, .9, 'var(--c3)', N), i * 30);
+    return s;
+  }
+  function lily(spots) {
+    let s = '';
+    const pet = 'M0,-3 C10,-13 11,-33 0,-47 C-11,-33 -10,-13 0,-3Z';
+    for (const a of [0, 120, 240]) s += rot(P(pet, 'var(--c2)'), a + 30);
+    for (const a of [0, 120, 240]) {
+      let p = P(pet, 'var(--c1)') + S('M0,-9 L0,-38', 'var(--c3)', 2.4, 'opacity=".9"');
+      if (spots) for (const [x, y] of [[-3.5, -14], [3.5, -17], [-4, -22], [4, -25], [-2.5, -29], [2.5, -12]]) p += C(x, y, 1.1, 'var(--cs)', N);
+      s += rot(p, a + 90);
+    }
+    for (let i = 0; i < 6; i++) s += rot(S('M0,-2 C1,-8 -1,-14 0,-20', 'var(--stem)', 1.2) + E(0, -21.5, 1.9, 3.2, 'var(--cs2,#c55a2c)', N), i * 60 + 15);
+    s += C(0, 0, 3, 'var(--c3)', N);
+    return s;
+  }
+  function hydrangea() {
+    let s = C(0, 2, 34, 'var(--c2)');
+    const pts = []; for (let i = 0; i < 30; i++) { const r = 29 * Math.sqrt((i + .5) / 30), a = i * 2.39996 + .4; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    pts.sort((p, q) => p[1] - q[1]);
+    pts.forEach(([x, y], i) => {
+      const tone = ['var(--c1)', 'var(--c3)', 'var(--c1)', 'var(--c2)'][i % 4];
+      let fl = '';
+      for (const a of [0, 90, 180, 270]) fl += rot(E(0, -4.6, 3.9, 4.6, tone), a);
+      s += `<g transform="translate(${f(x)} ${f(y)}) rotate(${f((i * 37) % 90)})">${fl}${C(0, 0, 1.3, 'var(--cc)', N)}</g>`;
+    });
+    return s;
+  }
+  function carnation() {
+    const frill = (R, n, amp, ph = 0) => {
+      let d = '';
+      for (let i = 0; i < n; i++) {
+        const a0 = (i / n) * Math.PI * 2 + ph, a1 = ((i + .5) / n) * Math.PI * 2 + ph, a2 = ((i + 1) / n) * Math.PI * 2 + ph;
+        const p0 = [Math.cos(a0) * R, Math.sin(a0) * R], c = [Math.cos(a1) * (R + amp), Math.sin(a1) * (R + amp)], p2 = [Math.cos(a2) * R, Math.sin(a2) * R];
+        d += (i ? '' : `M${f(p0[0])},${f(p0[1])}`) + ` Q${f(c[0])},${f(c[1])} ${f(p2[0])},${f(p2[1])}`;
+      }
+      return d + 'Z';
+    };
+    return P(frill(31, 16, 9), 'var(--c2)') + P(frill(24, 14, 8, .2), 'var(--c1)') + P(frill(16, 11, 7, .5), 'var(--c3)') + P(frill(8, 8, 5, .1), 'var(--c1)')
+      + S('M-18,-12 C-12,-20 -2,-23 7,-21', 'var(--c3)', 2, 'opacity=".7"');
+  }
+  function eucalyptus() {
+    let s = S('M1,48 C3,22 -3,-6 2,-44', 'var(--c2)', 2.4);
+    [[34, 1, 9.5], [20, -1, 9], [7, 1, 8.6], [-6, -1, 8.1], [-18, 1, 7.6], [-29, -1, 7], [-39, 1, 6.2]].forEach(([y, side, r], i) => {
+      s += C(side * (r * .92) + (i % 2 ? -1 : 2), y, r, i % 2 ? 'var(--c1)' : 'var(--c3)');
+      s += S(`M${f(side * 2)},${y} L${f(side * (r * 1.4))},${f(y - 2)}`, 'var(--c2)', 1, 'opacity=".55"');
+    });
+    return s;
+  }
+  function babys() {
+    let s = '';
+    const br = ['M0,48 C-1,26 -3,6 -9,-18', 'M-2,24 C5,12 11,-2 15,-22', 'M-5,6 C-14,-4 -21,-14 -26,-27', 'M-7,-6 C-5,-20 -1,-30 1,-40', 'M7,4 C15,-2 22,-8 27,-16', 'M-9,-18 C-15,-26 -16,-34 -14,-42', 'M12,-14 C16,-24 20,-32 22,-38'];
+    br.forEach((d) => { s += S(d, 'var(--c2)', 1.5); });
+    const tips = [[-9, -18], [15, -22], [-26, -27], [1, -40], [27, -16], [-14, -42], [22, -38], [-4, -28], [8, -32], [-19, -6], [20, -2], [5, -12]];
+    tips.forEach(([x, y], i) => {
+      for (const [dx, dy] of [[0, 0], [3.4, -1.6], [-3.2, -1.9], [1.2, 3], [-2, 2.8], [3.9, 2]]) s += C(x + dx, y + dy, i % 3 ? 2.2 : 2.5, 'var(--c1)');
+    });
+    return s;
+  }
+  const DRAW = { rose, tulip, sunflower, daisy, lily: () => lily(true), lilyw: () => lily(false), hydrangea, carnation, eucalyptus, babys };
+  // the leaf used on stems and tiles
+  const LEAF = P('M0,0 C8,-6 18,-6 26,0 C18,6 8,6 0,0Z', 'var(--leaf)') + S('M2,0 L22,0', 'var(--leaf2)', 1.1, 'opacity=".7"');
+  window.FLORA = {
+    defs() {
+      return Object.entries(DRAW).map(([k, fn]) => `<symbol id="f-${k}" viewBox="-50 -50 100 100" overflow="visible">${fn()}</symbol>`).join('') + `<symbol id="f-leaf" viewBox="0 -8 28 16" overflow="visible">${LEAF}</symbol>`;
+    },
+  };
+})();
+
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const money = (n) => { const c = Math.round((+n || 0) * 100) / 100; return '$' + (c % 1 ? c.toFixed(2) : c); };
+$('[data-k=defs]').innerHTML = FLORA.defs();
+
+// sample flowers and prices until Dr Phil sends his list (a screenshot of his Square items would do)
+// Florabella's flower list. The starting list is flowers.js; Dr Phil changes it on the Your flowers page (admin.html),
+// which saves on his phone for this mockup. On the real site this comes from his Square items (Sold out there = Out of stock here).
+const PHOTO = { rose_red: 'rose', rose_pink: 'rose', rose_white: 'rose', rose_yellow: 'rose', tulip_red: 'tulip', tulip_pink: 'tulip', tulip_purple: 'tulip', sunflower: 'sunflower', daisy_orange: 'daisy', daisy_coral: 'daisy', lily_pink: 'lily', lily_white: 'lilyw', hydrangea: 'hydrangea', carnation: 'carnation', eucalyptus: 'eucalyptus', babys: 'babys' };
+const LIST = (() => { try { if (window.FLORABELLA_LIVE) throw 0; const s = JSON.parse(localStorage.getItem('florabella.flowers')); if (Array.isArray(s) && s.length) return s; } catch (e) {} return window.FLORABELLA_FLOWERS || []; })();
+const SPECIALS = (() => { try { if (window.FLORABELLA_LIVE) throw 0; const s = JSON.parse(localStorage.getItem('florabella.specials')); if (Array.isArray(s)) return s; } catch (e) {} return window.FLORABELLA_SPECIALS || []; })();
+// What the page draws comes from three things: the flowers by id (BY), their order (ORDER) and the ready bouquets (READY). toLists() builds them from a flower list
+// and the specials; a newer copy of the list (live.js, a moment after the page opened on the saved one) is copied into the same three objects, so the vase renderer keeps seeing them.
+const toLists = (LIST, SPECIALS) => {
+const FL = LIST.filter((f) => f && f.id && f.name && PHOTO[f.photo]);
+const BY = Object.fromEntries(FL.map((f) => [f.id, { id: f.id, name: String(f.name).slice(0, 40), p: Math.max(0, Math.round((+f.price || 0) * 100) / 100), photo: f.photo, sym: PHOTO[f.photo], out: f.inStock === false }]));
+const ORDER = FL.map((f) => f.id);
+const OK = (id) => BY[id] && !BY[id].out;
+const READY = SPECIALS.filter((r) => r && r.id && r.n && r.on !== false && r.s && Object.keys(r.s).length && Object.keys(r.s).every(OK))
+  .map((r) => ({ id: String(r.id), mode: r.mode === 'wrap' ? 'wrap' : 'vase', n: String(r.n).slice(0, 40), note: String(r.note || '').slice(0, 60), s: Object.fromEntries(Object.entries(r.s).map(([k, v]) => [k, Math.max(1, Math.min(24, Math.round(+v || 1)))])) }));
+return { BY, ORDER, READY };
+};
+const BY = {}, ORDER = [], READY = [];
+const OK = (id) => BY[id] && !BY[id].out;
+const setLists = (x) => { for (const k of Object.keys(BY)) delete BY[k]; Object.assign(BY, x.BY); ORDER.length = 0; ORDER.push(...x.ORDER); READY.length = 0; READY.push(...x.READY); };
+setLists(toLists(LIST, SPECIALS));
+const EXTRAS = [['card', 'A card', 3], ['candy', 'Chocolates', 8], ['water', 'Sparkling water', 4], ['bear', 'Teddy bear', 15]];
+const DELIVERY = 10, MOUTH = FBVase.MOUTH;
+const vars = (c) => Object.entries(c).map(([k, v]) => `--${k}:${v}`).join(';');
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const art = (id) => `<img src="p/${BY[id].photo}.webp?v=j" alt="" draggable="false" decoding="async">`;
+const count = (s) => Object.values(s).reduce((a, c) => a + c, 0);
+const price = (s) => Math.round(Object.entries(s).reduce((a, [v, c]) => a + BY[v].p * c, 0) * 100) / 100;
+const same = (a, b) => { const ka = Object.keys(a).filter((k) => a[k]), kb = Object.keys(b).filter((k) => b[k]); return ka.length === kb.length && ka.every((k) => a[k] === b[k]); };
+
+const st = { s: {}, x: {}, how: 'pickup', mode: 'vase' };
+// Vase or Wrap. The vase price is a PLACEHOLDER until Dr Phil sets his (flowers.js › FLORABELLA_OPTIONS).
+const OPT = Object.assign({ vasePrice: 5, wrapPrice: 0, sample: true }, window.FLORABELLA_OPTIONS || {});
+const fee = () => (count(st.s) ? (st.mode === 'wrap' ? OPT.wrapPrice : OPT.vasePrice) : 0);
+
+// the vase, the wrap, the bouquet and its stems: vase.js (one renderer for the builder and the homepage)
+FBVase.ensureDefs();
+const R = FBVase.make({ BY, ORDER, art, calm }), { paint, kick, blend, drawStems } = R;
+
+// tiles and ready bouquets
+const gridHTML = () => ORDER.map((id) => { const f = BY[id]; if (f.out) return `<div class="tile out" data-id="${id}"><span class="art" aria-hidden="true">${art(id)}</span><span class="nm">${esc(f.name)}</span><span class="oos">Out of stock</span></div>`; return `<div class="tile" data-id="${id}"><button class="art" data-add="${id}" aria-label="Add a ${esc(f.name.toLowerCase())}, ${money(f.p)}">${art(id)}<span class="price">${money(f.p)}</span></button><span class="nm">${esc(f.name)}</span><div class="step"><button class="m" data-sub="${id}" aria-label="One less ${esc(f.name.toLowerCase())}" aria-disabled="true">−</button><output>0</output><button class="p" data-add="${id}" aria-label="One more ${esc(f.name.toLowerCase())}">+</button></div></div>`; }).join('');
+const rgridHTML = () => READY.map((r) => `<article class="rc"><div class="scene mini" data-r="${r.id}"><div class="ground"></div><svg class="vase" viewBox="0 0 100 100" aria-hidden="true"></svg></div>${r.note ? `<span class="tag">${esc(r.note)}</span>` : ''}<h3>${esc(r.n)}</h3><p>${count(r.s)} stems · ${money(price(r.s))}</p><button class="btn pri" data-use="${r.id}">Put in my vase</button></article>`).join('') + `<article class="rc cu"><div class="scene mini" data-cs><div class="ground"></div><svg class="vase" viewBox="0 0 100 100" aria-hidden="true"></svg>
+</div>
+  <span class="tag cut">Your way</span><h3>Custom bouquet</h3><p>Start from scratch · pick every stem</p><button class="btn pri" data-custom>Build my own</button></article>`;
+
+const CRED = {
+  rose_red: ['Laitche', 'CC BY-SA 4.0', 'File%3ARed_rose_with_black_background.jpg'], rose_pink: ['Minja Klarić', 'CC BY-SA 4.0', 'File%3APink_rose_in_bloom_with_raindrops_Mostar%2C_Bosnia_and_Herzegovina_%282025%29-bs.jpg'],
+  rose_white: ['Stan Shebs', 'CC BY-SA 3.0', 'File%3ARosa_Iceberg_1.jpg'], rose_yellow: ['Jamain', 'CC BY-SA 3.0', 'File%3ARosa_%27Graham_Thomas%27_J1.JPG'],
+  sunflower: ['Timothy Akolamazima', 'CC BY-SA 4.0', 'File%3ASunflower_against_the_blue_sky.jpg'], tulip_red: ['m01229', 'CC BY 2.0', 'File%3ARed_tulip_%28bokeh%29.jpg'],
+  tulip_pink: ['DanilWikiUser', 'CC0', 'File%3A20260506_Tulip_closeup.jpg'], tulip_purple: ['Geoprofi Lars', 'CC BY-SA 4.0', 'File%3A2009-04-15_Fr%C3%BChjahrsblumen_Berlin_01.jpg'],
+  daisy_orange: ['Retro Lenses', 'CC BY 4.0', 'File%3AIntensively_orange_gerbera.jpg'], daisy_coral: ['Prabhupuducherry', 'CC BY-SA 4.0', 'File%3AGerbera_daisy_orange002.jpg'],
+  lily_pink: ['Subhrajyoti07', 'CC BY-SA 4.0', 'File%3ALilium_%27Stargazer%27_%28the_%27Stargazer_lily%27%29.jpg'], lily_white: ['UpstateNYer', 'CC BY-SA 3.0', 'File%3ALilium_longiflorum_%28Easter_Lily%29.JPG'],
+  hydrangea: ['PattayaPatrol', 'CC BY-SA 4.0', 'File%3ADFC_6041_A_vibrant_blue_hydrangea_in_full_bloom_its_clustered_petals_contrasting_with_glossy_green_leaves.jpg'],
+  carnation: ['James St. John', 'CC BY 2.0', 'File%3ADianthus_caryophyllus_%28I_Love_You_Garden_Pink%29_2.jpg'],
+  babys: ['Avenue', 'CC BY-SA 3.0', 'File%3AClose-up_of_baby%27s_breath_%28Gypsophila_paniculata%29_flowers.jpg'],
+};
+const credHTML = () => [...new Set(ORDER.map((id) => BY[id].photo))].filter((v) => CRED[v]).map((v) => `<li>${esc(BY[ORDER.find((id) => BY[id].photo === v)].name)}: ${CRED[v][0]}, ${CRED[v][1]}, <a href="https://commons.wikimedia.org/wiki/${CRED[v][2]}" target="_blank" rel="noopener">source</a> (cut out and resized)</li>`).join('');
+const view = { grid: '', rgrid: '' }; // what each part last drew, so a newer list only touches the parts that really changed
+function drawLists(smooth) {
+  const changed = [];
+  for (const [k, html, extra] of [['grid', gridHTML(), ''], ['rgrid', rgridHTML(), JSON.stringify(READY)]]) {
+    if (view[k] === html + extra) continue; // (the picture in a card depends on its stems, not only on the words)
+    view[k] = html + extra; changed.push(k);
+    const box = $(`[data-k=${k}]`), put = () => { box.innerHTML = html; };
+    if (smooth) dissolve(box, put); else put();
+  }
+  $('[data-k=cred]').innerHTML = credHTML();
+  $('[data-k=nospec]').hidden = READY.length > 0;
+  $('[data-fav]').hidden = !READY.length;
+  return changed;
+}
+drawLists(false);
+let readyDrawn = false;
+function drawReady() { if (readyDrawn) return; readyDrawn = true; READY.forEach((r) => FBVase.mini($(`[data-r="${r.id}"]`), r.s, r.mode, R)); { const mix = Object.fromEntries([['sunflower', 3], ['rose_pink', 3], ['tulip_red', 2], ['rose_white', 2], ['eucalyptus', 2]].filter(([k]) => BY[k] && !BY[k].out)); const cs = $('[data-cs]'); if (Object.keys(mix).length) FBVase.mini(cs, mix, 'vase', R); else paint(cs, {}, null); cs.insertAdjacentHTML('beforeend', '<span class="qm" aria-hidden="true">?</span>'); } }
+
+// a drawn flower drops from its tile into the vase, then grows up out of it
+function fly(fromBtn, id) {
+  if (calm() || !fromBtn) return 0;
+  const a = fromBtn.getBoundingClientRect(), sc = $('[data-k=scene]').getBoundingClientRect(); if (!a.width) return 0;
+  const tx = sc.left + sc.width * .5, ty = sc.top + sc.width * (MOUTH / 100);
+  const c = document.createElement('div'); c.className = 'fly'; c.innerHTML = art(id);
+  const x0 = a.left + a.width / 2 - 25, y0 = a.top + a.height / 2 - 25;
+  Object.assign(c.style, { left: x0 + 'px', top: y0 + 'px' });
+  document.body.append(c);
+  const dx = tx - 25 - x0, dy = ty - 25 - y0;
+  let gone = false; const rm = () => { if (!gone) { gone = true; c.remove(); } };
+  setTimeout(rm, 900);
+  c.animate([
+    { transform: 'translate(0,0) scale(1) rotate(0deg)' },
+    { transform: `translate(${dx * .45}px,${dy * .45 - 60}px) scale(.9) rotate(-12deg)`, offset: .45 },
+    { transform: `translate(${dx}px,${dy}px) scale(.35) rotate(0deg)`, opacity: .9 },
+  ], { duration: 520, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'forwards' }).finished.then(rm, rm);
+  return 430;
+}
+
+
+const WRAPB = FBVase.WRAPB, WRAPF = FBVase.WRAPF;
+$('[data-k=wrapb]').innerHTML = WRAPB; $('[data-k=wrapf]').innerHTML = WRAPF;
+const feeTxt = (p) => (p ? `+${money(p)}` : 'free');
+$('[data-k=vfee]').textContent = feeTxt(OPT.vasePrice); $('[data-k=wfee]').textContent = feeTxt(OPT.wrapPrice);
+if (!READY.length) $('[data-fav]').hidden = true;
+function setMode(m) {
+  if (st.mode === m) return; st.mode = m;
+  $$('[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === m)));
+  $('.ms').style.setProperty('--i', m === 'wrap' ? 1 : 0);
+  $('[data-k=scene]').classList.toggle('wrapm', m === 'wrap'); blend($('[data-k=scene]'), m === 'wrap' ? 1 : 0);
+  $('[data-k=lbl]').textContent = m === 'wrap' ? 'Your bouquet' : 'Your vase';
+  $('[data-k=hint]').innerHTML = m === 'wrap' ? 'Tap a flower<br>to start your bouquet' : 'Tap a flower<br>to fill your vase';
+  update(null, m === 'wrap' ? 'Wrapped in kraft paper' : 'In a glass vase');
+}
+let shownT = 0, tw = 0;
+function tweenT(el, to) {
+  cancelAnimationFrame(tw);
+  if (calm()) { shownT = to; el.textContent = money(to); return; }
+  const from = shownT, t0 = performance.now(), d = 420;
+  const step = (now) => { const k = Math.max(0, Math.min(1, (now - t0) / d)), e = 1 - Math.pow(1 - k, 3); shownT = k < 1 ? Math.round(from + (to - from) * e) : to; el.textContent = money(shownT); if (k < 1) tw = requestAnimationFrame(step); };
+  tw = requestAnimationFrame(step);
+}
+const live = $('[data-k=live]');
+let lastN = -1, lastT = -1;
+function roll(el) { if (!calm()) el.animate([{ transform: 'translateY(40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+function update(fresh, say) {
+  paint($('[data-k=scene]'), st.s, fresh);
+  const n = count(st.s), t = price(st.s) + fee(), nEl = $('[data-k=n]'), tEl = $('[data-k=t]');
+  nEl.textContent = n === 1 ? '1 stem' : `${n} stems`; if (lastT < 0) { shownT = t; tEl.textContent = money(t); } else if (t !== lastT) tweenT(tEl, t);
+  if (lastN >= 0 && n !== lastN) roll(nEl); lastN = n; lastT = t;
+  const clr = $('[data-clear]'); clr.classList.toggle('on', n > 0); clr.tabIndex = n ? 0 : -1; clr.setAttribute('aria-hidden', String(!n));
+  $('[data-checkout]').setAttribute('aria-disabled', String(!n));
+  for (const id of ORDER) {
+    if (!OK(id)) continue;
+    const c = st.s[id] || 0, tile = $(`.tile[data-id="${id}"]`);
+    tile.querySelector('output').textContent = c; tile.classList.toggle('on', c > 0); tile.querySelector('.m').setAttribute('aria-disabled', String(!c));
+  }
+  $$('[data-use]').forEach((b) => { const on = same(st.s, READY.find((r) => r.id === b.dataset.use).s); b.textContent = on ? 'In your vase ✓' : 'Put in my vase'; });
+  if (!$('#sheet').hidden) fill();
+  if (say) live.textContent = `${say}. ${n} stems, ${money(t)}.`;
+  try { localStorage.setItem('fb-vase', JSON.stringify({ s: st.s, mode: st.mode, at: Date.now() })); } catch (e) {}
+}
+function add(id, from) {
+  if (!OK(id)) return;
+  st.s[id] = (st.s[id] || 0) + 1;
+  update({ key: `${id}.${st.s[id] - 1}`, delay: fly(from, id) }, `Added a ${esc(BY[id].name.toLowerCase())}`);
+  const tile = $(`.tile[data-id="${id}"]`); tile.classList.remove('pop'); void tile.offsetWidth; tile.classList.add('pop');
+}
+function sub(id) { if (!st.s[id]) return; st.s[id] -= 1; if (!st.s[id]) delete st.s[id]; update(null, `Took out a ${esc(BY[id].name.toLowerCase())}`); }
+
+// undo for swapping in a ready bouquet
+let undoFn = null, toastT = 0;
+function toast(msg, undo) {
+  $('[data-k=toast-msg]').textContent = msg; undoFn = undo; $('[data-undo]').hidden = !undo; $('[data-k=toast]').style.paddingRight = undo ? '' : '16px';
+  const el = $('[data-k=toast]'); el.classList.add('show'); clearTimeout(toastT);
+  toastT = setTimeout(() => { el.classList.remove('show'); undoFn = null; }, 4500);
+}
+function use(id) {
+  const r = READY.find((q) => q.id === id); if (same(st.s, r.s) && st.mode === r.mode) return;
+  const prev = { ...st.s }, pm = st.mode, where = r.mode === 'wrap' ? 'bouquet' : 'vase'; if (r.mode !== st.mode) setMode(r.mode); st.s = { ...r.s }; update('intro', `${esc(r.n)} is in your ${where}`);
+  toast(`${esc(r.n)} is in your ${where}`, () => { st.s = prev; if (pm !== st.mode) setMode(pm); update('intro', 'Undone'); });
+  // no scroll (Moo, Dec 13): the vase card is sticky, so the bouquet is already on screen
+}
+
+// Custom bouquet: an empty vase, then the Pick flowers tab slides in
+function startCustom() {
+  const prev = { ...st.s };
+  if (count(prev)) { st.s = {}; update(null, 'Cleared'); toast(st.mode === 'wrap' ? 'Bouquet cleared' : 'Vase cleared', () => { st.s = prev; update('intro', 'Undone'); }); }
+  tab(1);
+  // only if the tabs went above the sticky vase card, bring them back just under it (not to the top of the page)
+  const seg = $('.seg'), top = seg.getBoundingClientRect().top, under = vb.getBoundingClientRect().bottom + 8;
+  if (innerWidth < 860 && top < under) scrollBy({ top: top - under, behavior: calm() ? 'auto' : 'smooth' });
+}
+
+// tabs
+const tabs = $$('[role=tab]');
+function tab(i, focus) {
+  tabs.forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1; });
+  $('.seg').style.setProperty('--i', i); $('#p0').hidden = i !== 0; $('#p1').hidden = i !== 1;
+  if (i === 0) drawReady();
+  if (focus) tabs[i].focus();
+}
+$('.ms').addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); setMode(st.mode === 'vase' ? 'wrap' : 'vase'); $(`[data-mode=${st.mode}]`).focus(); } });
+$('.seg').addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); tab(tabs.indexOf(document.activeElement) === 0 ? 1 : 0, true); } });
+
+// checkout
+const sheet = $('#sheet');
+function fill() {
+  const n = count(st.s), t = price(st.s);
+  const ex = EXTRAS.reduce((a, [k, , p]) => a + (st.x[k] ? p : 0), 0) + fee(), dl = st.how === 'delivery' ? DELIVERY : 0;
+  $('[data-k=lines]').innerHTML = n ? `<p class="grp">${n} stems ${st.mode === 'wrap' ? 'in your bouquet' : 'in your vase'}</p><ul class="lines">${ORDER.filter((id) => st.s[id]).map((id) => `<li><span class="ic">${art(id)}</span><div class="nm"><b>${esc(BY[id].name)}</b><span>${money(BY[id].p)} a stem</span></div><div class="step"><button class="m" data-sub="${id}" aria-label="One less ${esc(BY[id].name.toLowerCase())}">−</button><output>${st.s[id]}</output><button class="p" data-add="${id}" data-quiet aria-label="One more ${esc(BY[id].name.toLowerCase())}">+</button></div><span class="lt">${money(BY[id].p * st.s[id])}</span></li>`).join('')}</ul>` : '<p class="fine" style="text-align:left">Your vase is empty. Add a few flowers first.</p>';
+  $('[data-k=chips]').innerHTML = EXTRAS.map(([k, nm, p]) => `<button data-x="${k}" aria-pressed="${!!st.x[k]}">${st.x[k] ? '✓ ' : '+ '}${nm} <span>${money(p)}</span></button>`).join('');
+  $('[data-k=addr]').hidden = st.how !== 'delivery';
+  $('[data-k=tot]').innerHTML = `<div><dt>Flowers</dt><dd>${money(t)}</dd></div>${n ? `<div><dt>${st.mode === 'wrap' ? 'Kraft wrap' : 'Glass vase'}${OPT.sample ? ' <small>(sample price)</small>' : ''}</dt><dd>${fee() ? money(fee()) : 'Free'}</dd></div>` : ''}${ex - fee() ? `<div><dt>Extras</dt><dd>${money(ex - fee())}</dd></div>` : ''}<div><dt>${st.how === 'delivery' ? 'Delivery' : 'Pickup'}</dt><dd>${dl ? money(dl) : 'Free'}</dd></div><div><dt>Total</dt><dd>${money(t + ex + dl)}</dd></div>`;
+  const pay = $('[data-pay]'); pay.textContent = `Pay ${money(t + ex + dl)}`; pay.setAttribute('aria-disabled', String(!n));
+}
+let lastFocus = null;
+function open(toExtras) {
+  lastFocus = document.activeElement;
+  $('[data-k=done]').hidden = true; $('[data-k=order]').hidden = false; fill();
+  sheet.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('show')));
+  $('#sh-h').focus({ preventScroll: true });
+  if (toExtras) setTimeout(() => $('#extras').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }), 260);
+}
+function close() { sheet.classList.remove('show'); setTimeout(() => { if (!sheet.classList.contains('show')) sheet.hidden = true; }, calm() ? 0 : 520); if (lastFocus) lastFocus.focus({ preventScroll: true }); }
+function pay() {
+  const nm = $('#f-name').value.trim();
+  if (!nm) { const f = $('[data-k=f-name]'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); $('#f-name').focus(); return; }
+  $('[data-k=order]').hidden = true; $('[data-k=done]').hidden = false;
+  $('[data-k=done-h]').textContent = `Thank you, ${nm.split(' ')[0]}!`;
+  $('[data-k=done-p]').textContent = st.how === 'delivery' ? 'We’re making your vase now and we’ll text you when it’s on its way.' : 'Your vase will be ready at the stand in about 20 minutes. We’ll text you.';
+  $('[data-k=done-h]').focus();
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button,a,[data-close],[data-stay]'); if (!t || t.getAttribute('aria-disabled') === 'true') return;
+  const d = t.dataset;
+  if (d.add) add(d.add, d.quiet ? null : t.closest('.tile')?.querySelector('.art'));
+  else if (d.sub) sub(d.sub);
+  else if (d.tab) tab(+d.tab);
+  else if (d.mode) setMode(d.mode);
+  else if ('clear' in d) { const prev = { ...st.s }; if (!count(prev)) return; st.s = {}; update(null, 'Cleared'); toast(st.mode === 'wrap' ? 'Bouquet cleared' : 'Vase cleared', () => { st.s = prev; update('intro', 'Undone'); }); }
+  else if ('fav' in d) { if (READY[0]) use(READY[0].id); }
+  else if ('custom' in d) startCustom();
+  else if (d.use) use(d.use);
+  else if ('checkout' in d) open(false);
+  else if ('extras' in d) open(true);
+  else if ('close' in d) close();
+  else if (d.x) { st.x[d.x] = !st.x[d.x]; fill(); }
+  else if ('pay' in d) pay();
+  else if ('again' in d) { st.s = {}; st.x = {}; close(); update(null, 'New vase'); }
+  else if ('undo' in d) { if (undoFn) undoFn(); undoFn = null; $('[data-k=toast]').classList.remove('show'); }
+  else if ('home' in d) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); askLeave(t.href); }
+  else if ('stay' in d) stay();
+  else if ('leave' in d) { leaveBox.classList.remove('show'); goHome(leaveTo); }
+  else if (t.matches('a[href="#visit"]')) { e.preventDefault(); $('#visit').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); }
+});
+sheet.addEventListener('change', (e) => { if (e.target.name === 'how') { st.how = e.target.value; fill(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) close(); });
+const vb = $('[data-k=vasebox]');
+addEventListener('scroll', () => vb.classList.toggle('stuck', scrollY > 30), { passive: true });
+{
+  let want = null, saved = null; try { want = new URLSearchParams(location.search).get('special'); saved = JSON.parse(localStorage.getItem('fb-vase')); } catch (e) {}
+  const keep = !want && saved && saved.s && typeof saved.s === 'object' && Date.now() - (+saved.at || 0) < 14 * 864e5
+    ? Object.fromEntries(Object.entries(saved.s).filter(([k, v]) => OK(k) && +v > 0).map(([k, v]) => [k, Math.min(24, Math.round(+v))])) : null;
+  if (keep && count(keep)) { if (saved.mode === 'wrap') setMode('wrap'); st.s = keep; }
+  else { const first = READY.find((r) => r.id === want) || READY.find((r) => r.id === 'sunny') || READY[0]; if (first) { if (first.mode === 'wrap') setMode('wrap'); st.s = { ...first.s }; } }
+}
+const opened = { s: { ...st.s }, mode: st.mode };
+// leaving for the homepage: ask first only if the vase changed since it opened (it's kept either way)
+const leaveBox = $('[data-k=leave]'); let leaveTo = '', leaveFocus = null;
+const goHome = (href) => { if (calm()) { location.href = href; return; } document.documentElement.classList.add('leaving'); setTimeout(() => { location.href = href; }, 200); };
+function askLeave(href) {
+  if (!count(st.s) || (same(st.s, opened.s) && st.mode === opened.mode)) { goHome(href); return; }
+  leaveTo = href; leaveFocus = document.activeElement; leaveBox.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => leaveBox.classList.add('show')));
+  leaveBox.querySelector('.lbox [data-stay]').focus({ preventScroll: true });
+}
+function stay() { leaveBox.classList.remove('show'); setTimeout(() => { if (!leaveBox.classList.contains('show')) leaveBox.hidden = true; }, calm() ? 0 : 320); if (leaveFocus) leaveFocus.focus({ preventScroll: true }); }
+document.addEventListener('keydown', (e) => { if (leaveBox.hidden) return; if (e.key === 'Escape') stay(); else if (e.key === 'Tab') { const b = $$('.lbox button', leaveBox), i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); } });
+drawReady();
+update('intro');
+
+// A newer copy of the list arrives after the page opened on the saved one (live.js calls this). The tiles and cards that changed cross-fade to the new ones:
+// the old picture stays on top and fades out over the new one, the height eases if it changed, so nothing flashes or jumps. Reduce Motion: they just change.
+const focusSel = (el) => { const at = ['data-add', 'data-sub', 'data-use', 'data-custom'].find((n) => el.hasAttribute(n)); return at ? `${el.tagName.toLowerCase()}${el.className ? '.' + String(el.className).trim().split(/\s+/).join('.') : ''}[${at}${el.getAttribute(at) ? `="${CSS.escape(el.getAttribute(at))}"` : ''}]` : ''; };
+function dissolve(box, change) {
+  if (calm() || !box.animate || !box.offsetParent) return change(); // Reduce Motion, or this part is not on screen: nothing to animate
+  const h0 = box.getBoundingClientRect().height, was = document.activeElement, fs = box.contains(was) ? focusSel(was) : '';
+  const ghost = box.cloneNode(true);
+  for (const n of [ghost, ...ghost.querySelectorAll('*')]) for (const a of [...n.attributes]) if (/^(data-|id$|for$|tabindex$|aria-)/.test(a.name)) n.removeAttribute(a.name);
+  ghost.querySelectorAll('.pop').forEach((n) => n.classList.remove('pop')); ghost.querySelectorAll('.qm').forEach((n) => n.remove()); // no replayed pop or pulse on the copy
+  ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+  change();
+  if (fs) { const b = box.querySelector(fs); if (b) b.focus({ preventScroll: true }); }
+  const h1 = box.getBoundingClientRect().height, ease = 'cubic-bezier(.22,1,.36,1)', ms = 340;
+  box.before(ghost);
+  Object.assign(ghost.style, { position: 'absolute', margin: '0', top: '0', left: '0', zIndex: '6', pointerEvents: 'none', width: box.getBoundingClientRect().width + 'px' });
+  const gb = ghost.getBoundingClientRect(), bb = box.getBoundingClientRect();
+  ghost.style.top = bb.top - gb.top + 'px'; ghost.style.left = bb.left - gb.left + 'px';
+  const done = () => { ghost.remove(); box.style.overflow = ''; box.style.alignContent = ''; };
+  ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: ease, fill: 'forwards' }).finished.then(done, done);
+  setTimeout(done, ms + 900);
+  if (Math.abs(h1 - h0) > 2) { box.style.overflow = 'clip'; box.style.alignContent = 'start'; box.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: ms, easing: ease }); }
+}
+window.FLORABELLA_REFRESH = () => {
+  const next = toLists(window.FLORABELLA_FLOWERS || [], window.FLORABELLA_SPECIALS || []);
+  if (JSON.stringify(next) === JSON.stringify({ BY, ORDER, READY })) return; // nothing a visitor can see changed
+  const names = Object.fromEntries(Object.entries(BY).map(([k, v]) => [k, v.name]));
+  setLists(next);
+  const changed = drawLists(true);
+  if (changed.includes('rgrid')) { readyDrawn = false; if (!$('#p0').hidden) drawReady(); }
+  const lost = Object.keys(st.s).filter((id) => !OK(id)); // a flower that sold out or was removed leaves the vase
+  lost.forEach((id) => { delete st.s[id]; });
+  const msg = lost.length === 1 ? `${names[lost[0]]} just sold out` : lost.length ? `${lost.length} flowers just sold out` : '';
+  update(null, msg);
+  if (msg) toast(msg);
+};
+})();
+};
+</script>
+<button class="tg" data-theme-toggle type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="su" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="mo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8 8 0 0 1 9.8 4 8 8 0 1 0 20 14.2Z"/></svg></button>
+<script>(() => {
+  const root = document.documentElement, btn = document.querySelector('[data-theme-toggle]'), meta = document.querySelector('meta[name=theme-color]');
+  const show = () => { const d = root.dataset.theme === 'dark'; btn.setAttribute('aria-pressed', String(d)); btn.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode'); if (meta) meta.setAttribute('content', d ? '#14231a' : '#1e4d2b'); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => { let pk = null; try { pk = localStorage.getItem('fb-theme-pick'); } catch (x) {} if (pk) return; root.dataset.theme = e.matches ? 'dark' : 'light'; show(); });
+  const set = (t) => {
+    const apply = () => { root.dataset.theme = t; show(); };
+    try { const dv = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; if (t === dv) localStorage.removeItem('fb-theme-pick'); else localStorage.setItem('fb-theme-pick', t); } catch (e) {}
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) apply();
+    else if (document.startViewTransition) document.startViewTransition(apply);
+    else { root.classList.add('tt'); apply(); setTimeout(() => root.classList.remove('tt'), 380); }
+  };
+  btn.addEventListener('click', () => set(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+  show();
+})();</script>
+<script src="live.js?v=n"></script>
+<script src="switch.js?v=m"></script>
+
+</body>
+</html>
