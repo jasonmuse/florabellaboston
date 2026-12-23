@@ -1,7 +1,7 @@
 {
   "name": "Florabella",
   "short_name": "Florabella",
-  "description": "Build your own vase at the Florabella flower stand, Downtown Crossing, Boston.",
+  "description": "Florabella flower stand, 445 Washington St, Downtown Crossing, Boston.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
