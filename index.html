@@ -4,10 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="max-image-preview:large">
 <meta name="theme-color" content="#1e4d2b">
 <script>try{var q=new URLSearchParams(location.search);var lk=q.get('v')==='stand'?'stand':'home';if(q.has('from')||q.has('special')||q.get('v')==='builder'||/index\.html$/.test(location.pathname))history.replaceState(null,'',location.pathname.replace(/index\.html$/,'')+location.hash);document.documentElement.dataset.look=lk;var pk=localStorage.getItem('fb-theme-pick'),t=pk==='dark'||pk==='light'?pk:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;if(t==='dark')document.querySelector('meta[name=theme-color]').setAttribute('content','#14231a')}catch(e){document.documentElement.dataset.theme='light'}document.documentElement.classList.add('js')</script>
-<title>Florabella · Fresh flowers in Downtown Crossing</title>
+<title>Florabella · Fresh flowers in Downtown Crossing, Boston</title>
+<meta name="description" content="Fresh cut flowers and plants at Florabella, 445 Washington St, Downtown Crossing, Boston. Look for the yellow striped awning. Call (617) 888-6488.">
+<link rel="canonical" href="https://florabellaboston.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Florabella">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://florabellaboston.com/">
+<meta property="og:title" content="Florabella · Fresh flowers in Downtown Crossing, Boston">
+<meta property="og:description" content="Fresh cut flowers and plants at Florabella, 445 Washington St, Downtown Crossing, Boston. Look for the yellow striped awning. Call (617) 888-6488.">
+<meta property="og:image" content="https://florabellaboston.com/img/share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Florabella flower stand on Washington Street, under its yellow striped awning">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Florabella · Fresh flowers in Downtown Crossing, Boston">
+<meta name="twitter:description" content="Fresh cut flowers and plants at Florabella, 445 Washington St, Downtown Crossing, Boston. Look for the yellow striped awning. Call (617) 888-6488.">
+<meta name="twitter:image" content="https://florabellaboston.com/img/share.jpg">
+<meta name="twitter:image:alt" content="The Florabella flower stand on Washington Street, under its yellow striped awning">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Florist","@id":"https://florabellaboston.com/#florist","name":"Florabella","alternateName":"Florabella Boston","url":"https://florabellaboston.com/","telephone":"+1-617-888-6488","description":"Flower stand in Downtown Crossing, Boston, with fresh cut flowers and plants under a yellow striped awning.","image":["https://florabellaboston.com/img/share.jpg","https://florabellaboston.com/img/stand.webp"],"logo":"https://florabellaboston.com/icon-512.png","address":{"@type":"PostalAddress","streetAddress":"445 Washington St","addressLocality":"Boston","addressRegion":"MA","postalCode":"02108","addressCountry":"US"},"hasMap":"https://www.google.com/maps/search/?api=1&query=445%20Washington%20St%20Boston%20MA%2002108"},{"@type":"WebSite","@id":"https://florabellaboston.com/#website","url":"https://florabellaboston.com/","name":"Florabella","publisher":{"@id":"https://florabellaboston.com/#florist"}}]}</script>
 <link rel="icon" href="mark.svg?v=m" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -341,7 +360,7 @@ html.tt *{transition:background-color .32s,color .32s,opacity .32s!important}
 
 <button class="tg" data-theme-toggle type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="su" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="mo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></button>
 
-<script src="photos.js?v=l"></script>
+<script src="photos.js?v=m"></script>
 <script>(() => {
 const $ = (s) => document.querySelector(s);
 const H = window.FLORABELLA_HOME || {};
@@ -351,7 +370,7 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const hero = H.hero || {};
 if (hero.light) { $('[data-k=hl]').src = hero.light.src; }
 if (hero.dark) { $('[data-k=hd]').src = hero.dark.src; } else if (hero.light) { $('[data-k=hd]').src = hero.light.src; }
-$('[data-k=gal]').innerHTML = (H.gallery || []).map((g) => `<figure class="ph"><img src="${esc(g.src)}" alt="${esc(g.caption || '')}" loading="lazy" decoding="async"><figcaption>${esc(g.caption || '')}</figcaption></figure>`).join('');
+$('[data-k=gal]').innerHTML = (H.gallery || []).map((g) => `<figure class="ph"><img src="${esc(g.src)}" alt="${esc(g.alt || g.caption || '')}" loading="lazy" decoding="async"><figcaption>${esc(g.caption || '')}</figcaption></figure>`).join('');
 $('[data-k=cred]').innerHTML = (H.credits || []).map((c) => `<li>${esc(c.what)}: ${esc(c.who)}, ${esc(c.license)}, <a href="${esc(c.url)}" target="_blank" rel="noopener">source</a></li>`).join('');
 if (H.slogan) $('[data-k=slogan]').textContent = H.slogan;
 if (H.where) $('[data-k=where]').textContent = H.where;
