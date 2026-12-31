@@ -46,7 +46,7 @@ const ALLDAY = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'su
     const p = await c.newPage(); p.on('pageerror', (e) => oops.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) oops.push(m.text()); });
     p.oops = oops; p.ctx = c; return p;
   };
-  const pic = async (p, name, o = {}) => { if (PICS) { await sleep(700); fs.mkdirSync(PICS, { recursive: true }); await p.screenshot({ path: path.join(PICS, name + '.png'), ...o }); } };
+  const pic = async (p, name, o = {}) => { if (PICS) { await p.evaluate(() => scrollTo(0, 0)); await p.waitForFunction(() => !document.querySelector('.toast.show, .toast.on'), null, { timeout: 6000 }).catch(() => {}); await sleep(700); fs.mkdirSync(PICS, { recursive: true }); await p.screenshot({ path: path.join(PICS, name + '.png'), ...o }); } };
   const wide = (p) => p.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth);
   const seen = async (p, s) => p.locator(s).first().isVisible();
 
