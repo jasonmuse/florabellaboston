@@ -2,10 +2,29 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Off until Square is connected: everyone goes to the homepage. Delete the next three lines to turn this page back on. -->
-<script>location.replace('./')</script>
+<!-- The door. It is shut until Square is connected: everyone goes to the homepage, as before. It opens in config.js (FLORABELLA_ORDERING), and the server has a switch of its own (supabase/README.md).
+     The page stays hidden until this has decided, so nothing flashes by. Two other people get in, and the server checks both first: whoever has the private test link, and a buyer coming back from Square to their own order. -->
+<style id="shut">html{display:none!important}</style>
 <noscript><meta http-equiv="refresh" content="0;url=./"></noscript>
-<style>html{display:none!important}</style>
+<script src="config.js?v=off"></script><!-- v= says the same as FLORABELLA_ORDERING in config.js. Change both together, so a fresh copy of this page never reads an old switch -->
+<script>
+window.FLORABELLA_DOOR = (function () {
+  var D = window.FLORABELLA_DB || {}, q = new URLSearchParams(location.search), on = window.FLORABELLA_ORDERING === 'on', order = q.get('order') || '', test = q.get('test') || '';
+  try { if (test) sessionStorage.setItem('fb-test', test); else test = sessionStorage.getItem('fb-test') || ''; } catch (e) {}
+  var home = function () { location.replace('./'); return new Promise(function () {}); };
+  var show = function () { var s = document.getElementById('shut'); if (s) s.remove(); };
+  // one question to the server (supabase/functions/square-checkout). No connection is an answer too, and so is one that hangs. Pay gets longer: the server has to ask Square
+  window.FLORABELLA_ASK = function (body) {
+    if (test) body.test = test;
+    return Promise.race([new Promise(function (r) { setTimeout(r, body.do === 'start' ? 30000 : 10000, { error: 'down', hung: true }); }),
+      fetch(String(D.url || '').replace(/\/$/, '') + '/functions/v1/square-checkout', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', apikey: D.key || '' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); }).catch(function () { return { error: 'down' }; })]);
+  };
+  if (!on && !order && !test) return home();
+  if (on) show();
+  return window.FLORABELLA_ASK({ do: 'open', order: order }).then(function (x) { if (!on && !(x && x.door === true)) return home(); show(); return x; });
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex, nofollow">
@@ -174,7 +193,8 @@ a{color:inherit}
 .lines .lt{min-width:42px;white-space:nowrap;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);font-size:14.5px;font-weight:500;transition:background-color .3s,color .3s,border-color .3s}
-.chips button span{color:var(--mut)}
+.chips button span{color:var(--mut);transition:color .3s}
+.chips button i{font-style:normal}
 .chips button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on-green)}
 .chips button[aria-pressed=true] span{color:inherit;opacity:.8}
 .how{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -367,6 +387,38 @@ a.word:active{opacity:.75}
 .lbox p{margin:6px 0 0;color:var(--mut);font-size:15px}
 .lbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 @media (prefers-reduced-motion: reduce){.lscrim,.lbox,.back,.back svg{transition:none}}
+/* v3: real orders. Vase sizes, pickup day and time, and what the server says about a payment */
+.vs{display:grid;grid-template-rows:1fr;margin:0 0 6px;transition:grid-template-rows .4s var(--spring),opacity .3s,margin .4s var(--spring),visibility 0s}
+.vs>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;min-height:0;overflow:hidden}
+.wrapon .vs{grid-template-rows:0fr;margin-bottom:0;opacity:0;visibility:hidden;transition:grid-template-rows .4s var(--spring),opacity .25s,margin .4s var(--spring),visibility 0s .4s}
+.vs button{padding:5px 0 6px;border-radius:12px;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--mut);font-size:12px;letter-spacing:-.015em;font-weight:650;line-height:1.15;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background-color .3s,color .3s,box-shadow .3s}
+.vs button small{display:block;font-size:10.5px;font-weight:600}
+.vs button[aria-checked=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--green)}
+:root[data-theme=dark] .vs button[aria-checked=true]{box-shadow:inset 0 0 0 1.5px var(--sun)}
+.vs button:focus-visible{outline-offset:-3px}
+.field select{width:100%;height:48px;padding:0 34px 0 14px;border-radius:14px;border:1.5px solid var(--line);color:inherit;font:inherit;font-size:16px;-webkit-appearance:none;appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237d8a72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
+.field select:focus{outline:none;border-color:var(--green)}
+.field small{font-weight:500}
+.when{display:grid;grid-template-columns:1.2fr 1fr;gap:10px}
+.when .field{margin-top:0}
+.sorry{margin:0;padding:13px 15px;border-radius:14px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:14.5px}
+.sorry a,.done p a,.err a{font-weight:700;white-space:nowrap}
+.err{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s var(--spring),opacity .3s}
+.err.on{grid-template-rows:1fr;opacity:1}
+.err p{min-height:0;margin:0;overflow:hidden;color:#b3261e;font-size:14px;font-weight:600}
+:root[data-theme=dark] .err p{color:#ff9a88}
+.err p span{display:block;padding-top:14px}
+.pay{transition:transform .25s var(--spring),opacity .3s}
+.done .mk2{display:block;width:64px;height:64px;margin:6px auto 12px;animation:breathe 1.8s ease-in-out infinite}
+.done .tick.calm{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.done p b{color:var(--ink);font-weight:650}
+.done p.fine{max-width:34ch}
+.dbtns{display:grid;gap:10px;max-width:250px;margin:20px auto 0}
+.nolist{padding:26px 18px;border-radius:20px;background:color-mix(in srgb,var(--card) 94%,transparent);text-align:center}
+.nolist p{margin:0 0 14px}
+.nolist .btn{display:inline-flex}
+@media (min-width:860px){.sum .vs{grid-column:1/-1;max-width:320px}.facts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.done .mk2{animation:none}}
 </style>
 </head>
 <body>
@@ -388,11 +440,12 @@ a.word:active{opacity:.75}
     </div>
     <div class="sum">
       <div class="ms" role="radiogroup" aria-label="Vase or wrap"><i aria-hidden="true"></i><button role="radio" aria-checked="true" data-mode="vase">Vase<small data-k="vfee"></small></button><button role="radio" aria-checked="false" data-mode="wrap">Wrap<small data-k="wfee"></small></button></div>
+      <div class="vs" data-k="vs"><div role="radiogroup" aria-label="Vase size" data-k="sizes"></div></div>
       <div><span class="lbl" data-k="lbl">Your vase</span><br><b class="n" data-k="n">0 stems</b><button class="clr" data-clear tabindex="-1" aria-hidden="true">Clear</button></div>
       <b class="t" data-k="t">$0</b>
       <div class="acts">
         <button class="btn pri" data-checkout aria-disabled="true">Checkout</button>
-        <button class="btn sec" data-extras>Add extras</button>
+        <button class="btn sec" data-extras hidden>Add extras</button>
       </div>
     </div>
   </section>
@@ -407,16 +460,15 @@ a.word:active{opacity:.75}
         <p class="eyebrow">Visit the stand</p>
         <h2 id="visit-h">Find us under the yellow umbrellas</h2>
         <ul class="facts">
-          <li><b>Where</b><span>Downtown Crossing, Boston</span></li>
-          <li><b>Hours</b><span>Every day, 9 to 7 (sample)</span></li>
-          <li><b>Pickup</b><span>Free, ready in about 20 minutes</span></li>
-          <li><b>Delivery</b><span>$10, close to the stand (sample)</span></li>
+          <li><b>Where</b><span>445 Washington St, Downtown Crossing</span></li>
+          <li data-k="f-hours" hidden><b>Hours</b><span></span></li>
+          <li data-k="f-lead" hidden><b>Pickup</b><span></span></li>
+          <li data-k="f-closed" hidden><b>Closed</b><span></span></li>
         </ul>
-        <div class="vbtns"><a class="btn yel" href="https://www.google.com/maps/search/?api=1&amp;query=Florabella%20Flowers%20Downtown%20Crossing%20Boston" target="_blank" rel="noopener">Directions</a><a class="btn ghost" href="tel:+16178886488">Call the stand</a></div>
+        <div class="vbtns"><a class="btn yel" href="https://www.google.com/maps/search/?api=1&amp;query=Florabella%20boston%2C%20445%20Washington%20St%2C%20Boston%2C%20MA%2002108" target="_blank" rel="noopener">Directions</a><a class="btn ghost" href="tel:+16178886488">Call the stand</a></div>
       </div>
     </section>
-    <p class="foot">Prices are per stem. A mockup for Dr Phil Florabella: the flowers, prices, vase price and hours are samples until Florabella sends its own.</p>
-    <a class="shoplink" href="admin.html">For Florabella: change your flowers</a>
+    <p class="foot">Prices are per stem.</p>
     <details class="cred"><summary>Flower photos: Wikimedia Commons</summary><ul data-k="cred"></ul></details>
   </div>
 </div>
@@ -431,28 +483,30 @@ a.word:active{opacity:.75}
     <div class="pb">
       <div data-k="order">
         <div data-k="lines"></div>
-        <p class="grp" id="extras">Add something sweet</p>
-        <div class="chips" data-k="chips"></div>
-        <p class="grp">How do you want it?</p>
-        <div class="how" role="radiogroup" aria-label="Pickup or delivery">
-          <label><input type="radio" name="how" value="pickup" checked><b>Pickup</b><span>Free, at the stand</span></label>
-          <label><input type="radio" name="how" value="delivery"><b>Delivery</b><span>$10, nearby</span></label>
+        <div id="extras" hidden><p class="grp">Add something sweet</p>
+        <div class="chips" data-k="chips"></div></div>
+        <p class="grp">Pick it up at the stand</p>
+        <p class="sorry" data-k="sorry">Checking the pickup times…</p>
+        <div class="tp" data-k="form" hidden>
+          <div class="when">
+            <div class="field" data-k="w-day"><label for="f-day">Day</label><select id="f-day"></select></div>
+            <div class="field" data-k="w-time"><label for="f-time">Time</label><select id="f-time"></select></div>
+          </div>
+          <div class="field" data-k="w-name"><label for="f-name">Your name</label><input id="f-name" autocomplete="name" maxlength="60"></div>
+          <div class="field" data-k="w-phone"><label for="f-tel">Phone, in case the stand needs you</label><input id="f-tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="20"></div>
+          <div class="field"><label for="f-note">Note for the stand <small>(optional)</small></label><input id="f-note" autocomplete="off" maxlength="200"></div>
         </div>
-        <div class="field" data-k="addr" hidden><label for="f-addr">Delivery address</label><input id="f-addr" autocomplete="street-address"></div>
-        <div class="field" data-k="f-name"><label for="f-name">Your name</label><input id="f-name" autocomplete="name"></div>
-        <div class="field"><label for="f-tel">Phone, for a text when it’s ready</label><input id="f-tel" type="tel" autocomplete="tel" inputmode="tel"></div>
         <dl class="tot" data-k="tot"></dl>
+        <div class="err" data-k="err" role="alert"><p><span></span></p></div>
         <button class="btn pri pay" data-pay>Pay</button>
-        <p class="fine">Checkout by Square. This is a mockup, so nothing is charged.</p>
+        <p class="fine" data-k="fine">You pay on Square’s page. Pick up at the stand, 445 Washington St.</p>
       </div>
-      <div class="done" data-k="done" hidden><div class="tick">✓</div><h3 tabindex="-1" data-k="done-h">Thank you!</h3><p data-k="done-p"></p><button class="btn pri" style="margin:20px auto 0;width:220px" data-again>Start a new vase</button></div>
+      <div class="done" data-k="done" hidden></div>
     </div>
   </div>
 </div>
 
 <script src="vase.js?v=m"></script>
-<script src="flowers.js?v=m"></script>
-<script src="config.js?v=i"></script>
 <script>
 window.FLORABELLA_START = () => {
 // Drawn flowers for Florabella: each is a symbol around (0,0) in a -50..50 box, coloured by CSS variables
@@ -579,16 +633,13 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const money = (n) => { const c = Math.round((+n || 0) * 100) / 100; return '$' + (c % 1 ? c.toFixed(2) : c); };
 $('[data-k=defs]').innerHTML = FLORA.defs();
 
-// sample flowers and prices until Dr Phil sends his list (a screenshot of his Square items would do)
-// Florabella's flower list. The starting list is flowers.js; Dr Phil changes it on the Your flowers page (admin.html),
-// which saves on his phone for this mockup. On the real site this comes from his Square items (Sold out there = Out of stock here).
+// Florabella's flower list, as the shop keeps it on admin.html: live.js reads it from the database. No sample prices live on this page, so without the list there is no shop.
 const PHOTO = { rose_red: 'rose', rose_pink: 'rose', rose_white: 'rose', rose_yellow: 'rose', tulip_red: 'tulip', tulip_pink: 'tulip', tulip_purple: 'tulip', sunflower: 'sunflower', daisy_orange: 'daisy', daisy_coral: 'daisy', lily_pink: 'lily', lily_white: 'lilyw', hydrangea: 'hydrangea', carnation: 'carnation', eucalyptus: 'eucalyptus', babys: 'babys' };
-const LIST = (() => { try { if (window.FLORABELLA_LIVE) throw 0; const s = JSON.parse(localStorage.getItem('florabella.flowers')); if (Array.isArray(s) && s.length) return s; } catch (e) {} return window.FLORABELLA_FLOWERS || []; })();
-const SPECIALS = (() => { try { if (window.FLORABELLA_LIVE) throw 0; const s = JSON.parse(localStorage.getItem('florabella.specials')); if (Array.isArray(s)) return s; } catch (e) {} return window.FLORABELLA_SPECIALS || []; })();
+const LIST = window.FLORABELLA_FLOWERS || [], SPECIALS = window.FLORABELLA_SPECIALS || [];
 // What the page draws comes from three things: the flowers by id (BY), their order (ORDER) and the ready bouquets (READY). toLists() builds them from a flower list
 // and the specials; a newer copy of the list (live.js, a moment after the page opened on the saved one) is copied into the same three objects, so the vase renderer keeps seeing them.
 const toLists = (LIST, SPECIALS) => {
-const FL = LIST.filter((f) => f && f.id && f.name && PHOTO[f.photo]);
+const FL = LIST.filter((f) => f && f.id && f.name && PHOTO[f.photo] && +f.price > 0); // no price yet: not for sale yet
 const BY = Object.fromEntries(FL.map((f) => [f.id, { id: f.id, name: String(f.name).slice(0, 40), p: Math.max(0, Math.round((+f.price || 0) * 100) / 100), photo: f.photo, sym: PHOTO[f.photo], out: f.inStock === false }]));
 const ORDER = FL.map((f) => f.id);
 const OK = (id) => BY[id] && !BY[id].out;
@@ -600,8 +651,18 @@ const BY = {}, ORDER = [], READY = [];
 const OK = (id) => BY[id] && !BY[id].out;
 const setLists = (x) => { for (const k of Object.keys(BY)) delete BY[k]; Object.assign(BY, x.BY); ORDER.length = 0; ORDER.push(...x.ORDER); READY.length = 0; READY.push(...x.READY); };
 setLists(toLists(LIST, SPECIALS));
-const EXTRAS = [['card', 'A card', 3], ['candy', 'Chocolates', 8], ['water', 'Sparkling water', 4], ['bear', 'Teddy bear', 15]];
-const DELIVERY = 10, MOUTH = FBVase.MOUTH;
+const MOUTH = FBVase.MOUTH;
+// vase sizes, the wrap and extras, as the shop set them. Something without a price isn't for sale, and neither is wine until there's a license (the server refuses both too)
+const SHOP = { vases: [], wrap: null, addons: [] };
+const DRINK = /\b(wines?|champagnes?|prosecco|cava|ros[eé]s?|beers?|ciders?|mimosas?|sangria|liquors?|spirits|vodka|whiske?y|tequila|rum|gin|alcohol|boozy?|bubbly)(?![\p{L}\d])/iu;
+const dollars = (v) => { const n = v === null || v === undefined || v === '' ? NaN : +v; return n >= 0 && n < 1000 ? Math.round(n * 100) / 100 : null; };
+function readShop() {
+  const s = window.FLORABELLA_SETTINGS || {}, list = (a) => (Array.isArray(a) ? a : []).filter((x) => x && x.id && x.name && dollars(x.price) !== null).map((x) => ({ id: String(x.id), n: String(x.name).slice(0, 40), p: dollars(x.price), on: x.on }));
+  SHOP.vases = list(s.vases).filter((v) => v.on !== false);
+  SHOP.wrap = s.wrap && s.wrap.on !== false && dollars(s.wrap.price) !== null ? { n: String(s.wrap.name || 'Paper wrap').slice(0, 40), p: dollars(s.wrap.price) } : null;
+  SHOP.addons = list(s.addons).filter((a) => a.on === true && a.p > 0 && !DRINK.test(a.n));
+}
+readShop();
 const vars = (c) => Object.entries(c).map(([k, v]) => `--${k}:${v}`).join(';');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const art = (id) => `<img src="p/${BY[id].photo}.webp?v=j" alt="" draggable="false" decoding="async">`;
@@ -609,10 +670,10 @@ const count = (s) => Object.values(s).reduce((a, c) => a + c, 0);
 const price = (s) => Math.round(Object.entries(s).reduce((a, [v, c]) => a + BY[v].p * c, 0) * 100) / 100;
 const same = (a, b) => { const ka = Object.keys(a).filter((k) => a[k]), kb = Object.keys(b).filter((k) => b[k]); return ka.length === kb.length && ka.every((k) => a[k] === b[k]); };
 
-const st = { s: {}, x: {}, how: 'pickup', mode: 'vase' };
-// Vase or Wrap. The vase price is a PLACEHOLDER until Dr Phil sets his (flowers.js › FLORABELLA_OPTIONS).
-const OPT = Object.assign({ vasePrice: 5, wrapPrice: 0, sample: true }, window.FLORABELLA_OPTIONS || {});
-const fee = () => (count(st.s) ? (st.mode === 'wrap' ? OPT.wrapPrice : OPT.vasePrice) : 0);
+const st = { s: {}, x: {}, mode: 'vase', size: '' };
+const size = () => SHOP.vases.find((v) => v.id === st.size) || SHOP.vases[0] || null;
+const fee = () => (count(st.s) ? (st.mode === 'wrap' ? (SHOP.wrap ? SHOP.wrap.p : 0) : size() ? size().p : 0) : 0);
+const extras = () => SHOP.addons.reduce((a, x) => a + (st.x[x.id] ? x.p : 0), 0);
 
 // the vase, the wrap, the bouquet and its stems: vase.js (one renderer for the builder and the homepage)
 FBVase.ensureDefs();
@@ -678,16 +739,28 @@ function fly(fromBtn, id) {
 const WRAPB = FBVase.WRAPB, WRAPF = FBVase.WRAPF;
 $('[data-k=wrapb]').innerHTML = WRAPB; $('[data-k=wrapf]').innerHTML = WRAPF;
 const feeTxt = (p) => (p ? `+${money(p)}` : 'free');
-$('[data-k=vfee]').textContent = feeTxt(OPT.vasePrice); $('[data-k=wfee]').textContent = feeTxt(OPT.wrapPrice);
 if (!READY.length) $('[data-fav]').hidden = true;
+// the choices there are right now: which sizes, Vase or Wrap, extras or none
+function drawShop() {
+  const z = size(), one = SHOP.vases.length < 2; st.size = z ? z.id : '';
+  const box = $('[data-k=sizes]'), html = SHOP.vases.map((v) => `<button role="radio" data-size="${esc(v.id)}" aria-checked="false">${esc(v.n.replace(/\s+vase$/i, ''))}<small>${feeTxt(v.p)}</small></button>`).join('');
+  if (box.dataset.was !== html) { box.innerHTML = html; box.dataset.was = html; }
+  markSize();
+  $('[data-k=vs]').hidden = one; $('.ms').hidden = !(z && SHOP.wrap);
+  $('[data-k=vfee]').textContent = one && z ? feeTxt(z.p) : ''; $('[data-k=wfee]').textContent = SHOP.wrap ? feeTxt(SHOP.wrap.p) : '';
+  $('[data-extras]').hidden = !SHOP.addons.length;
+  if (st.mode === 'vase' && !z && SHOP.wrap) setMode('wrap'); else if (st.mode === 'wrap' && !SHOP.wrap && z) setMode('vase');
+}
+const markSize = () => $$('[data-size]').forEach((b) => { const on = b.dataset.size === st.size; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+function setSize(id) { if (st.size === id) return; st.size = id; markSize(); update(null, `${esc(size().n)}, ${feeTxt(size().p)}`); }
 function setMode(m) {
   if (st.mode === m) return; st.mode = m;
   $$('[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === m)));
   $('.ms').style.setProperty('--i', m === 'wrap' ? 1 : 0);
-  $('[data-k=scene]').classList.toggle('wrapm', m === 'wrap'); blend($('[data-k=scene]'), m === 'wrap' ? 1 : 0);
+  $('[data-k=vasebox]').classList.toggle('wrapon', m === 'wrap'); $('[data-k=scene]').classList.toggle('wrapm', m === 'wrap'); blend($('[data-k=scene]'), m === 'wrap' ? 1 : 0);
   $('[data-k=lbl]').textContent = m === 'wrap' ? 'Your bouquet' : 'Your vase';
   $('[data-k=hint]').innerHTML = m === 'wrap' ? 'Tap a flower<br>to start your bouquet' : 'Tap a flower<br>to fill your vase';
-  update(null, m === 'wrap' ? 'Wrapped in kraft paper' : 'In a glass vase');
+  update(null, m === 'wrap' ? 'Wrapped in paper' : 'In a vase');
 }
 let shownT = 0, tw = 0;
 function tweenT(el, to) {
@@ -715,7 +788,7 @@ function update(fresh, say) {
   $$('[data-use]').forEach((b) => { const on = same(st.s, READY.find((r) => r.id === b.dataset.use).s); b.textContent = on ? 'In your vase ✓' : 'Put in my vase'; });
   if (!$('#sheet').hidden) fill();
   if (say) live.textContent = `${say}. ${n} stems, ${money(t)}.`;
-  try { localStorage.setItem('fb-vase', JSON.stringify({ s: st.s, mode: st.mode, at: Date.now() })); } catch (e) {}
+  try { localStorage.setItem('fb-vase', JSON.stringify({ s: st.s, x: st.x, mode: st.mode, size: st.size, at: Date.now() })); } catch (e) {}
 }
 function add(id, from) {
   if (!OK(id)) return;
@@ -758,35 +831,146 @@ function tab(i, focus) {
   if (focus) tabs[i].focus();
 }
 $('.ms').addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); setMode(st.mode === 'vase' ? 'wrap' : 'vase'); $(`[data-mode=${st.mode}]`).focus(); } });
+$('[data-k=sizes]').addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const n = SHOP.vases.length, i = SHOP.vases.findIndex((v) => v.id === st.size); setSize(SHOP.vases[(i + d + n) % n].id); $(`[data-size="${CSS.escape(st.size)}"]`).focus(); });
 $('.seg').addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); tab(tabs.indexOf(document.activeElement) === 0 ? 1 : 0, true); } });
 
-// checkout
-const sheet = $('#sheet');
-function fill() {
-  const n = count(st.s), t = price(st.s);
-  const ex = EXTRAS.reduce((a, [k, , p]) => a + (st.x[k] ? p : 0), 0) + fee(), dl = st.how === 'delivery' ? DELIVERY : 0;
-  $('[data-k=lines]').innerHTML = n ? `<p class="grp">${n} stems ${st.mode === 'wrap' ? 'in your bouquet' : 'in your vase'}</p><ul class="lines">${ORDER.filter((id) => st.s[id]).map((id) => `<li><span class="ic">${art(id)}</span><div class="nm"><b>${esc(BY[id].name)}</b><span>${money(BY[id].p)} a stem</span></div><div class="step"><button class="m" data-sub="${id}" aria-label="One less ${esc(BY[id].name.toLowerCase())}">−</button><output>${st.s[id]}</output><button class="p" data-add="${id}" data-quiet aria-label="One more ${esc(BY[id].name.toLowerCase())}">+</button></div><span class="lt">${money(BY[id].p * st.s[id])}</span></li>`).join('')}</ul>` : '<p class="fine" style="text-align:left">Your vase is empty. Add a few flowers first.</p>';
-  $('[data-k=chips]').innerHTML = EXTRAS.map(([k, nm, p]) => `<button data-x="${k}" aria-pressed="${!!st.x[k]}">${st.x[k] ? '✓ ' : '+ '}${nm} <span>${money(p)}</span></button>`).join('');
-  $('[data-k=addr]').hidden = st.how !== 'delivery';
-  $('[data-k=tot]').innerHTML = `<div><dt>Flowers</dt><dd>${money(t)}</dd></div>${n ? `<div><dt>${st.mode === 'wrap' ? 'Kraft wrap' : 'Glass vase'}${OPT.sample ? ' <small>(sample price)</small>' : ''}</dt><dd>${fee() ? money(fee()) : 'Free'}</dd></div>` : ''}${ex - fee() ? `<div><dt>Extras</dt><dd>${money(ex - fee())}</dd></div>` : ''}<div><dt>${st.how === 'delivery' ? 'Delivery' : 'Pickup'}</dt><dd>${dl ? money(dl) : 'Free'}</dd></div><div><dt>Total</dt><dd>${money(t + ex + dl)}</dd></div>`;
-  const pay = $('[data-pay]'); pay.textContent = `Pay ${money(t + ex + dl)}`; pay.setAttribute('aria-disabled', String(!n));
+// checkout. The server prices the order and says whether it's paid (supabase/functions/square-checkout); this page only asks
+const sheet = $('#sheet'), ask = window.FLORABELLA_ASK, OPENED = window.FLORABELLA_ORDERING === 'on';
+const CALL = '<a href="tel:+16178886488">call the stand, (617) 888-6488</a>', EASE = 'cubic-bezier(.22,1,.36,1)';
+let D = { ordering: 'wait', days: [], tax: 0 }, heard = 0; // the server's last word: open or not, the pickup times, sales tax
+const memo = (k, v) => { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k)); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };
+const canOrder = () => (D.ordering === 'on' || D.ordering === 'test') && D.days.length > 0;
+async function hear(first) {
+  const d = (await (first || ask({ do: 'open' }))) || { error: 'down' };
+  D = d.error || !d.ordering ? { ordering: 'down', days: [], tax: D.tax } : { ...d, days: Array.isArray(d.days) ? d.days : [], tax: +d.tax || 0 };
+  heard = Date.now(); if (!sheet.hidden) fill();
 }
-let lastFocus = null;
+// dates and times, always the stand's own clock
+const BOSTON = 'America/New_York', today = () => new Intl.DateTimeFormat('en-CA', { timeZone: BOSTON }).format(new Date());
+const plus = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const dayFmt = (d, o) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', ...o }).format(new Date(d + 'T12:00:00Z'));
+const dayName = (d) => (d === today() ? 'Today' : d === plus(today(), 1) ? 'Tomorrow' : dayFmt(d, { weekday: 'short' }));
+const clock = (t, short) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${short && !m ? '' : ':' + String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const pickupAt = (iso) => new Intl.DateTimeFormat('en-US', { timeZone: BOSTON, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)).replace(/,([^,]*)$/, ' at$1');
+
+// the same sum the server does, in cents. The server has the last word: it refuses a total that isn't its own
+const bill = () => { const c = (v) => Math.round(v * 100), fl = ORDER.reduce((a, id) => a + c(BY[id].p) * (st.s[id] || 0), 0), hold = c(fee()), ex = c(extras()), sum = fl + hold + ex, tax = Math.round(sum * D.tax / 100); return { fl, hold, ex, tax, total: sum + tax }; };
+function fill() {
+  const n = count(st.s), b = bill(), m = (c) => money(c / 100);
+  $('[data-k=lines]').innerHTML = n ? `<p class="grp">${n} ${n === 1 ? 'stem' : 'stems'} ${st.mode === 'wrap' ? 'in your bouquet' : 'in your vase'}</p><ul class="lines">${ORDER.filter((id) => st.s[id]).map((id) => `<li><span class="ic">${art(id)}</span><div class="nm"><b>${esc(BY[id].name)}</b><span>${money(BY[id].p)} a stem</span></div><div class="step"><button class="m" data-sub="${id}" aria-label="One less ${esc(BY[id].name.toLowerCase())}">−</button><output>${st.s[id]}</output><button class="p" data-add="${id}" data-quiet aria-label="One more ${esc(BY[id].name.toLowerCase())}">+</button></div><span class="lt">${money(BY[id].p * st.s[id])}</span></li>`).join('')}</ul>` : '<p class="fine" style="text-align:left">Your vase is empty. Add a few flowers first.</p>';
+  $('#extras').hidden = !SHOP.addons.length;
+  const chips = $('[data-k=chips]'), had = SHOP.addons.map((a) => `<button data-x="${esc(a.id)}"><i></i>${esc(a.n)} <span>${money(a.p)}</span></button>`).join('');
+  if (chips.dataset.was !== had) { chips.innerHTML = had; chips.dataset.was = had; }
+  $$('button', chips).forEach((b) => { const on = !!st.x[b.dataset.x]; b.setAttribute('aria-pressed', String(on)); b.firstChild.textContent = on ? '✓ ' : '+ '; });
+  const row = (dt, dd) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`, z = size();
+  $('[data-k=tot]').innerHTML = row('Flowers', m(b.fl)) + (n ? row(esc(st.mode === 'wrap' ? (SHOP.wrap || {}).n || 'Wrap' : z ? z.n : 'Vase'), b.hold ? m(b.hold) : 'Free') : '') + (b.ex ? row('Extras', m(b.ex)) : '') + (b.tax ? row('Sales tax', m(b.tax)) : '') + row('Total', m(b.total));
+  drawWhen();
+  const pay = $('[data-pay]'); if (!busy) pay.textContent = `Pay ${m(b.total)}`; pay.setAttribute('aria-disabled', String(!n || !canOrder() || busy));
+  $('[data-k=fine]').textContent = D.practice ? 'Practice: Square’s test cards only, no real money moves.' : D.ordering === 'test' ? 'Private test: a real card gets charged for real.' : 'You pay on Square’s page. Pick up at the stand, 445 Washington St.';
+}
+// the shop's closing dates from today on, soonest first
+const closings = () => (Array.isArray((window.FLORABELLA_SETTINGS || {}).closed) ? window.FLORABELLA_SETTINGS.closed : []).filter((c) => c && /^\d{4}-\d\d-\d\d$/.test(c.from)).map((c) => { const to = /^\d{4}-\d\d-\d\d$/.test(c.to) ? c.to : c.from; return { from: c.from, to, note: String(c.note || '').slice(0, 40), say: dayFmt(c.from) + (to !== c.from ? ` to ${dayFmt(to)}` : '') }; }).filter((c) => c.to >= today()).sort((a, b) => (a.from < b.from ? -1 : 1));
+let drawnDays = '';
+function drawWhen() { // only when the days changed, so an open list never closes under someone's finger
+  const key = JSON.stringify([D.ordering, D.days]); if (key === drawnDays) return; drawnDays = key;
+  const ok = canOrder(), sorry = $('[data-k=sorry]'), day = $('#f-day'), was = day.value;
+  $('[data-k=form]').hidden = !ok; sorry.hidden = ok;
+  const shut = closings().find((c) => c.from <= today() && c.to >= today());
+  if (!ok) sorry.innerHTML = D.ordering === 'wait' ? 'Checking the pickup times…' : D.ordering === 'down' ? `We can’t reach the shop right now. Try again in a minute, or ${CALL}.` : D.ordering === 'paused' ? `Online orders are paused right now. To order flowers, ${CALL}.` : D.ordering === 'off' ? `Online orders aren’t open yet. To order flowers, ${CALL}.` : shut ? `The stand is closed ${shut.say}, so there are no pickup times yet.` : `There are no pickup times open right now. To order flowers, ${CALL}.`;
+  day.innerHTML = D.days.map((d) => `<option value="${d.date}">${dayName(d.date)}, ${dayFmt(d.date)}</option>`).join('');
+  if (D.days.some((d) => d.date === was)) day.value = was;
+  drawTimes();
+}
+function drawTimes() { const d = D.days.find((x) => x.date === $('#f-day').value), t = $('#f-time'), was = t.value; t.innerHTML = (d ? d.times : []).map((x) => `<option value="${x}">${clock(x)}</option>`).join(''); if (d && d.times.includes(was)) t.value = was; }
+$('#f-day').addEventListener('change', drawTimes);
+
+let lastFocus = null, busy = false;
+function show() { sheet.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('show'))); }
 function open(toExtras) {
-  lastFocus = document.activeElement;
-  $('[data-k=done]').hidden = true; $('[data-k=order]').hidden = false; fill();
-  sheet.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('show')));
+  lastFocus = document.activeElement; looking++;
+  $('#sh-h').textContent = st.mode === 'wrap' ? 'Your bouquet' : 'Your vase'; $('[data-k=done]').hidden = true; $('[data-k=order]').hidden = false; wrong(''); fill(); show();
+  if (D.ordering === 'down' || (Date.now() - heard > 18e4 && D.ordering !== 'wait')) hear(); // no answer last time: ask again. Times go by: ask again after three minutes
   $('#sh-h').focus({ preventScroll: true });
   if (toExtras) setTimeout(() => $('#extras').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }), 260);
 }
-function close() { sheet.classList.remove('show'); setTimeout(() => { if (!sheet.classList.contains('show')) sheet.hidden = true; }, calm() ? 0 : 520); if (lastFocus) lastFocus.focus({ preventScroll: true }); }
-function pay() {
-  const nm = $('#f-name').value.trim();
-  if (!nm) { const f = $('[data-k=f-name]'); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); $('#f-name').focus(); return; }
-  $('[data-k=order]').hidden = true; $('[data-k=done]').hidden = false;
-  $('[data-k=done-h]').textContent = `Thank you, ${nm.split(' ')[0]}!`;
-  $('[data-k=done-p]').textContent = st.how === 'delivery' ? 'We’re making your vase now and we’ll text you when it’s on its way.' : 'Your vase will be ready at the stand in about 20 minutes. We’ll text you.';
-  $('[data-k=done-h]').focus();
+function close() {
+  looking++; sheet.classList.remove('show'); setTimeout(() => { if (!sheet.classList.contains('show')) sheet.hidden = true; }, calm() ? 0 : 520); if (lastFocus) lastFocus.focus({ preventScroll: true });
+  if (!$('[data-k=done]').hidden) { history.replaceState(null, '', location.pathname); if (!OPENED && D.ordering !== 'test') goHome('./'); }
+}
+// the sheet eases to its new height while the new words fade in
+function morph(change) {
+  const pane = $('.pane'), box = $('.pb'); if (calm() || sheet.hidden || !sheet.classList.contains('show')) return change();
+  const h0 = pane.getBoundingClientRect().height; change(); const h1 = pane.getBoundingClientRect().height;
+  if (Math.abs(h1 - h0) > 2) pane.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 420, easing: EASE });
+  box.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: EASE });
+}
+
+const NOTHING = ' Nothing was charged.';
+const WHY = {
+  name: 'Which name is the order for?', phone: 'That phone number doesn’t look right. Check the 10 digits.', empty: 'Your vase is empty. Add a few flowers first.',
+  sold_out: 'Something in your vase just sold out. Have another look, then pay.', extra_gone: 'One of the extras just sold out. Have another look, then pay.', price_changed: 'A price just changed. Here’s the new total.', time_gone: 'That pickup time is gone. Please pick another one.',
+  paused: `Online orders were just paused. To order flowers, ${CALL}.`, ordering_off: `Online orders aren’t open right now. To order flowers, ${CALL}.`, too_many: `That’s a lot of tries. Wait ten minutes, or ${CALL}.`,
+  square: `Square didn’t answer.${NOTHING} Try again in a moment.`, still_open: `Your earlier payment page is still open and Square didn’t close it, so we didn’t open a second one.${NOTHING} Try again in a moment, or ${CALL}.`, down: `We can’t reach the shop right now.${NOTHING} Try again in a minute, or ${CALL}.`, try_again: `That didn’t work.${NOTHING} Try once more.`,
+};
+function wrong(code) { const e = $('[data-k=err]'); if (code) e.querySelector('span').innerHTML = WHY[code] || WHY.try_again; e.classList.toggle('on', !!code); }
+function shake(k, el) { const f = $(`[data-k=${k}]`); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); el.focus(); }
+function setBusy(on) { busy = on; const p = $('[data-pay]'), to = on ? 'Opening Square…' : `Pay ${money(bill().total / 100)}`; p.setAttribute('aria-disabled', String(on || !count(st.s) || !canOrder())); if (p.textContent !== to) { p.textContent = to; roll(p); } }
+async function pay(again) {
+  if (busy || !canOrder()) return;
+  const nm = $('#f-name'), tel = $('#f-tel'), digits = tel.value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  $$('.field.bad').forEach((f) => f.classList.remove('bad'));
+  if (!nm.value.trim()) { wrong('name'); return shake('w-name', nm); }
+  if (!/^[2-9]\d{9}$/.test(digits)) { wrong('phone'); return shake('w-phone', tel); }
+  const body = { do: 'start', flowers: { ...st.s }, mode: st.mode, vase: st.size, addons: Object.fromEntries(SHOP.addons.filter((a) => st.x[a.id]).map((a) => [a.id, 1])), pickup: { date: $('#f-day').value, time: $('#f-time').value }, name: nm.value.trim(), phone: digits, note: $('#f-note').value.trim(), total: bill().total };
+  memo('fb-form', { name: body.name, phone: tel.value, note: body.note });
+  // the same order pressed twice is one order; a changed one is a new order that closes the old, unpaid one
+  const sig = JSON.stringify(body); let t = memo('fb-try');
+  if (!t || t.sig !== sig || !t.attempt) t = { sig, attempt: crypto.randomUUID(), before: (t && (t.token || t.before)) || '' };
+  memo('fb-try', t); wrong(''); setBusy(true);
+  const r = await ask({ ...body, attempt: t.attempt, replaces: t.before || undefined });
+  if (r.url && r.token) { memo('fb-try', { ...t, token: r.token }); goHome(r.url); return; } // fades out to Square's page. Square sends them back here with ?order=
+  setBusy(false);
+  if (r.error === 'already_paid' && r.token) return showOrder(r.token);
+  if (r.error === 'closed' && again !== true) { memo('fb-try', null); return pay(true); } // their old page was closed after a few hours: a new one, without asking them
+  if (r.error === 'try_again' || r.error === 'square') memo('fb-try', { before: t.token || t.before }); // a fresh start next time, and the page they may still have open gets closed first
+  if (['sold_out', 'price_changed', 'extra_gone'].includes(r.error) && window.FLORABELLA_RELOAD) await window.FLORABELLA_RELOAD();
+  if (['time_gone', 'paused', 'ordering_off', 'price_changed'].includes(r.error)) await hear();
+  fill(); wrong(r.error || 'try_again');
+  if (r.error === 'name') shake('w-name', nm); else if (r.error === 'phone') shake('w-phone', tel);
+}
+addEventListener('pageshow', (e) => { if (!e.persisted) return; if (busy) setBusy(false); const t = memo('fb-try'); if (t && t.token) quietCheck(t.token); }); // back from Square with the phone's Back button
+async function quietCheck(token) { const o = await ask({ do: 'status', order: token }); if (o.state && o.state !== 'waiting' && o.state !== 'closed') showOrder(token); }
+
+// someone's own order: thank you only when the server says paid, and the server only says that when Square does
+let looking = 0;
+const MARK = '<img class="mk2" src="mark.svg?v=m" alt="">', TICK = '<div class="tick">✓</div>', CALM = '<div class="tick calm" aria-hidden="true">i</div>';
+const BTN = { again: '<button class="btn pri" data-again>Start a new vase</button>', change: '<button class="btn sec" data-change>Change my order</button>' };
+function say(mark, h, p, btns = '') { morph(() => { $('[data-k=order]').hidden = true; const d = $('[data-k=done]'); d.hidden = false; d.innerHTML = `${mark}<h3 tabindex="-1" data-k="done-h">${h}</h3><p>${p}</p>${btns ? `<div class="dbtns">${btns}</div>` : ''}`; }); }
+function tell(o) {
+  const no = `<b>${esc(o.no)}</b>`, paid = money(o.total / 100), rc = /^https:\/\//.test(o.receipt || '') ? `<a class="btn sec" href="${esc(o.receipt)}" target="_blank" rel="noopener">See the receipt</a>` : '', test = o.test ? '<br>(A practice order: no real money moved.)' : '';
+  $('#sh-h').textContent = `Order ${o.no}`;
+  if (o.state === 'paid') {
+    say(TICK, `Thank you, ${esc(o.name)}!`, `Order ${no} is paid: ${paid}.<br>${o.late ? `Its pickup time has passed, so please ${CALL} for a new one.` : `Pick it up <b>${pickupAt(o.pickup)}</b> at the stand, 445 Washington St.`}${o.back ? `<br>${money(o.back / 100)} of it was refunded.` : ''}${test}`, rc + BTN.again);
+    if (count(st.s)) { st.s = {}; st.x = {}; update(null); } memo('fb-try', null);
+  } else if (o.state === 'refunded') { say(CALM, 'This order was refunded', `Order ${no}, ${paid}. Your bank may take a few days to show it.${test}`, rc + BTN.again); memo('fb-try', null); }
+  else if (o.state === 'check') { say(CALM, 'We need to look at this one', `Your payment for order ${no} came in, but something doesn’t add up. Please ${CALL} and give them that number.`); memo('fb-try', null); }
+  else if (o.state === 'closed') { say(CALM, 'This order was closed', `Order ${no} was never paid, so nothing was charged.`, BTN.change); memo('fb-try', null); }
+  else if (o.pending) say(MARK, 'Your payment is on its way', `Your bank hasn’t finished order ${no} yet. You can leave this page open, or come back to it later.`);
+  else say(CALM, 'Not paid yet', `Square has no payment for order ${no}, so nothing was charged. Your vase is still here.`, (/^https?:\/\//.test(o.url || '') ? `<a class="btn pri" href="${esc(o.url)}">Finish paying</a>` : '') + BTN.change);
+}
+async function showOrder(token) {
+  const me = ++looking, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  lastFocus = null; $('#sh-h').textContent = 'Your order'; say(MARK, 'Checking your payment…', 'One moment.'); if (sheet.hidden) show();
+  $('#sh-h').focus({ preventScroll: true });
+  let told = '';
+  for (let i = 0; i < 40; i++) {
+    const o = await ask({ do: 'status', order: token }); if (me !== looking) return;
+    if (o.error === 'no_order') return say(CALM, 'We can’t find that order', `If you paid, your receipt from Square is in your email. Please ${CALL}.`, BTN.change);
+    if (o.state && o.state !== 'waiting') { tell(o); live.textContent = $('[data-k=done]').innerText; return; }
+    const now = o.pending ? 'pending' : o.state ? (i > 2 ? 'waiting' : '') : i > 2 || o.hung ? 'down' : '';
+    if (now && now !== told) { told = now; if (now === 'down') say(CALM, 'We can’t check right now', `If you paid, your receipt from Square is in your email. We’ll keep trying, or ${CALL}.`); else tell(o); }
+    await wait(i < 3 ? 1100 : i < 12 ? 4000 : 15000);
+  }
 }
 
 document.addEventListener('click', (e) => {
@@ -796,6 +980,7 @@ document.addEventListener('click', (e) => {
   else if (d.sub) sub(d.sub);
   else if (d.tab) tab(+d.tab);
   else if (d.mode) setMode(d.mode);
+  else if (d.size) setSize(d.size);
   else if ('clear' in d) { const prev = { ...st.s }; if (!count(prev)) return; st.s = {}; update(null, 'Cleared'); toast(st.mode === 'wrap' ? 'Bouquet cleared' : 'Vase cleared', () => { st.s = prev; update('intro', 'Undone'); }); }
   else if ('fav' in d) { if (READY[0]) use(READY[0].id); }
   else if ('custom' in d) startCustom();
@@ -803,16 +988,17 @@ document.addEventListener('click', (e) => {
   else if ('checkout' in d) open(false);
   else if ('extras' in d) open(true);
   else if ('close' in d) close();
-  else if (d.x) { st.x[d.x] = !st.x[d.x]; fill(); }
+  else if (d.x) { st.x[d.x] = !st.x[d.x]; update(null); }
   else if ('pay' in d) pay();
   else if ('again' in d) { st.s = {}; st.x = {}; close(); update(null, 'New vase'); }
+  else if ('change' in d) { looking++; const was = new URLSearchParams(location.search).get('order'), m = memo('fb-try'); if (was && !(m && (m.token || m.before))) memo('fb-try', { before: was }); /* their order link, opened in a fresh tab: its page gets closed first too */ history.replaceState(null, '', location.pathname); if (!OPENED && D.ordering !== 'test') return goHome('./'); $('#sh-h').textContent = st.mode === 'wrap' ? 'Your bouquet' : 'Your vase'; wrong(''); fill(); morph(() => { $('[data-k=done]').hidden = true; $('[data-k=order]').hidden = false; }); }
   else if ('undo' in d) { if (undoFn) undoFn(); undoFn = null; $('[data-k=toast]').classList.remove('show'); }
   else if ('home' in d) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); askLeave(t.href); }
   else if ('stay' in d) stay();
   else if ('leave' in d) { leaveBox.classList.remove('show'); goHome(leaveTo); }
   else if (t.matches('a[href="#visit"]')) { e.preventDefault(); $('#visit').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); }
 });
-sheet.addEventListener('change', (e) => { if (e.target.name === 'how') { st.how = e.target.value; fill(); } });
+sheet.addEventListener('input', (e) => { const f = e.target.closest('.field.bad'); if (f) { f.classList.remove('bad'); wrong(''); } });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) close(); });
 const vb = $('[data-k=vasebox]');
 addEventListener('scroll', () => vb.classList.toggle('stuck', scrollY > 30), { passive: true });
@@ -820,8 +1006,11 @@ addEventListener('scroll', () => vb.classList.toggle('stuck', scrollY > 30), { p
   let want = null, saved = null; try { want = new URLSearchParams(location.search).get('special'); saved = JSON.parse(localStorage.getItem('fb-vase')); } catch (e) {}
   const keep = !want && saved && saved.s && typeof saved.s === 'object' && Date.now() - (+saved.at || 0) < 14 * 864e5
     ? Object.fromEntries(Object.entries(saved.s).filter(([k, v]) => OK(k) && +v > 0).map(([k, v]) => [k, Math.min(24, Math.round(+v))])) : null;
-  if (keep && count(keep)) { if (saved.mode === 'wrap') setMode('wrap'); st.s = keep; }
-  else { const first = READY.find((r) => r.id === want) || READY.find((r) => r.id === 'sunny') || READY[0]; if (first) { if (first.mode === 'wrap') setMode('wrap'); st.s = { ...first.s }; } }
+  if (saved && typeof saved.size === 'string') st.size = saved.size;
+  if (saved && saved.x && typeof saved.x === 'object') SHOP.addons.forEach((a) => { if (saved.x[a.id] === true) st.x[a.id] = true; });
+  if (keep && count(keep)) { if (saved.mode === 'wrap' && SHOP.wrap) setMode('wrap'); st.s = keep; }
+  else { const first = READY.find((r) => r.id === want) || READY.find((r) => r.id === 'sunny') || READY[0]; if (first) { if (first.mode === 'wrap' && SHOP.wrap) setMode('wrap'); st.s = { ...first.s }; } }
+  drawShop();
 }
 const opened = { s: { ...st.s }, mode: st.mode };
 // leaving for the homepage: ask first only if the vase changed since it opened (it's kept either way)
@@ -837,6 +1026,25 @@ function stay() { leaveBox.classList.remove('show'); setTimeout(() => { if (!lea
 document.addEventListener('keydown', (e) => { if (leaveBox.hidden) return; if (e.key === 'Escape') stay(); else if (e.key === 'Tab') { const b = $$('.lbox button', leaveBox), i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); } });
 drawReady();
 update('intro');
+drawFacts();
+{ // the form as they left it, their order if they come back from Square, and whether ordering is open
+  const f = memo('fb-form'), mine = new URLSearchParams(location.search).get('order'), t = memo('fb-try');
+  if (f) { $('#f-name').value = f.name || ''; $('#f-tel').value = f.phone || ''; $('#f-note').value = f.note || ''; }
+  if (mine) showOrder(mine); else if (t && t.token) quietCheck(t.token);
+  hear(window.FLORABELLA_DOOR);
+}
+
+// the stand's hours and closing dates, only when the shop has set them
+function drawFacts() {
+  const s = window.FLORABELLA_SETTINGS || {}, put = (k, html) => { const el = $(`[data-k=${k}]`); el.hidden = !html; el.querySelector('span').innerHTML = html; };
+  const W = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun']], good = (h) => Array.isArray(h) && /^\d\d:\d\d$/.test(h[0]) && /^\d\d:\d\d$/.test(h[1]);
+  const said = W.map(([k, n]) => [n, good((s.hours || {})[k]) ? `${clock(s.hours[k][0], true)} to ${clock(s.hours[k][1], true)}` : '']), runs = [];
+  said.forEach(([n, h]) => { const l = runs[runs.length - 1]; if (l && l.h === h) l.b = n; else runs.push({ a: n, b: n, h }); });
+  put('f-hours', said.some(([, h]) => h) ? runs.filter((r) => r.h).map((r) => `${r.a === 'Mon' && r.b === 'Sun' ? 'Every day' : r.a === r.b ? r.a : `${r.a} to ${r.b}`}, ${r.h}`).join('<br>') : '');
+  const l = s.lead === null || s.lead === undefined ? NaN : +s.lead;
+  put('f-lead', l > 0 ? `Order at least ${l < 60 ? `${l} minutes` : l < 1440 ? `${l / 60} hour${l === 60 ? '' : 's'}` : l === 1440 ? 'a day' : `${Math.round(l / 1440)} days`} ahead` : '');
+  put('f-closed', closings().filter((c) => c.from <= plus(today(), 45)).slice(0, 2).map((c) => c.say + (c.note ? ` (${esc(c.note)})` : '')).join('<br>'));
+}
 
 // A newer copy of the list arrives after the page opened on the saved one (live.js calls this). The tiles and cards that changed cross-fade to the new ones:
 // the old picture stays on top and fades out over the new one, the height eases if it changed, so nothing flashes or jumps. Reduce Motion: they just change.
@@ -861,8 +1069,10 @@ function dissolve(box, change) {
   if (Math.abs(h1 - h0) > 2) { box.style.overflow = 'clip'; box.style.alignContent = 'start'; box.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: ms, easing: ease }); }
 }
 window.FLORABELLA_REFRESH = () => {
-  const next = toLists(window.FLORABELLA_FLOWERS || [], window.FLORABELLA_SPECIALS || []);
-  if (JSON.stringify(next) === JSON.stringify({ BY, ORDER, READY })) return; // nothing a visitor can see changed
+  const next = toLists(window.FLORABELLA_FLOWERS || [], window.FLORABELLA_SPECIALS || []), had = JSON.stringify(SHOP);
+  readShop(); drawFacts();
+  if (JSON.stringify(SHOP) !== had) { Object.keys(st.x).forEach((k) => { if (!SHOP.addons.some((a) => a.id === k)) delete st.x[k]; }); drawShop(); update(null); }
+  if (JSON.stringify(next) === JSON.stringify({ BY, ORDER, READY })) return; // nothing else a visitor can see changed
   const names = Object.fromEntries(Object.entries(BY).map(([k, v]) => [k, v.name]));
   setLists(next);
   const changed = drawLists(true);
@@ -874,6 +1084,11 @@ window.FLORABELLA_REFRESH = () => {
   if (msg) toast(msg);
 };
 })();
+};
+window.FLORABELLA_NOLIST = () => { // the very first visit with no connection to the shop: say so, never show made-up flowers or prices. Gives back the way to undo it, for a list that comes after all
+  const $ = (s) => document.querySelector(s), g = $('[data-k=rgrid]'), hint = $('[data-k=hint]'), said = hint.innerHTML, off = [$('.seg'), $('[data-k=vasebox] .sum'), $('[data-fav]')]; g.className = 'tp'; g.innerHTML = '<div class="nolist"><p>We can’t reach the shop right now. Try again in a minute, or call the stand.</p><a class="btn pri" href="">Try again</a></div>';
+  off.forEach((e) => { e.hidden = true; }); hint.textContent = '';
+  return () => { g.className = 'rgrid'; g.innerHTML = ''; off.forEach((e) => { e.hidden = false; }); hint.innerHTML = said; };
 };
 </script>
 <button class="tg" data-theme-toggle type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="su" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="mo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8 8 0 0 1 9.8 4 8 8 0 1 0 20 14.2Z"/></svg></button>
@@ -891,7 +1106,7 @@ window.FLORABELLA_REFRESH = () => {
   btn.addEventListener('click', () => set(root.dataset.theme === 'dark' ? 'light' : 'dark'));
   show();
 })();</script>
-<script src="live.js?v=n"></script>
+<script src="live.js?v=p"></script>
 <script src="switch.js?v=m"></script>
 
 </body>
