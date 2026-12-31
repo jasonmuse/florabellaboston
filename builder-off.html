@@ -192,7 +192,8 @@ a{color:inherit}
 .lines .lt{min-width:42px;white-space:nowrap;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);font-size:14.5px;font-weight:500;transition:background-color .3s,color .3s,border-color .3s}
-.chips button span{color:var(--mut)}
+.chips button span{color:var(--mut);transition:color .3s}
+.chips button i{font-style:normal}
 .chips button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on-green)}
 .chips button[aria-pressed=true] span{color:inherit;opacity:.8}
 .how{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -389,7 +390,7 @@ a.word:active{opacity:.75}
 .vs{display:grid;grid-template-rows:1fr;margin:0 0 6px;transition:grid-template-rows .4s var(--spring),opacity .3s,margin .4s var(--spring),visibility 0s}
 .vs>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;min-height:0;overflow:hidden}
 .wrapon .vs{grid-template-rows:0fr;margin-bottom:0;opacity:0;visibility:hidden;transition:grid-template-rows .4s var(--spring),opacity .25s,margin .4s var(--spring),visibility 0s .4s}
-.vs button{padding:5px 2px 6px;border-radius:12px;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--mut);font-size:12.5px;font-weight:650;line-height:1.15;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background-color .3s,color .3s,box-shadow .3s}
+.vs button{padding:5px 0 6px;border-radius:12px;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--mut);font-size:12px;letter-spacing:-.015em;font-weight:650;line-height:1.15;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background-color .3s,color .3s,box-shadow .3s}
 .vs button small{display:block;font-size:10.5px;font-weight:600}
 .vs button[aria-checked=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--green)}
 :root[data-theme=dark] .vs button[aria-checked=true]{box-shadow:inset 0 0 0 1.5px var(--sun)}
@@ -857,19 +858,24 @@ function fill() {
   const n = count(st.s), b = bill(), m = (c) => money(c / 100);
   $('[data-k=lines]').innerHTML = n ? `<p class="grp">${n} ${n === 1 ? 'stem' : 'stems'} ${st.mode === 'wrap' ? 'in your bouquet' : 'in your vase'}</p><ul class="lines">${ORDER.filter((id) => st.s[id]).map((id) => `<li><span class="ic">${art(id)}</span><div class="nm"><b>${esc(BY[id].name)}</b><span>${money(BY[id].p)} a stem</span></div><div class="step"><button class="m" data-sub="${id}" aria-label="One less ${esc(BY[id].name.toLowerCase())}">−</button><output>${st.s[id]}</output><button class="p" data-add="${id}" data-quiet aria-label="One more ${esc(BY[id].name.toLowerCase())}">+</button></div><span class="lt">${money(BY[id].p * st.s[id])}</span></li>`).join('')}</ul>` : '<p class="fine" style="text-align:left">Your vase is empty. Add a few flowers first.</p>';
   $('#extras').hidden = !SHOP.addons.length;
-  $('[data-k=chips]').innerHTML = SHOP.addons.map((a) => `<button data-x="${esc(a.id)}" aria-pressed="${!!st.x[a.id]}">${st.x[a.id] ? '✓ ' : '+ '}${esc(a.n)} <span>${money(a.p)}</span></button>`).join('');
+  const chips = $('[data-k=chips]'), had = SHOP.addons.map((a) => `<button data-x="${esc(a.id)}"><i></i>${esc(a.n)} <span>${money(a.p)}</span></button>`).join('');
+  if (chips.dataset.was !== had) { chips.innerHTML = had; chips.dataset.was = had; }
+  $$('button', chips).forEach((b) => { const on = !!st.x[b.dataset.x]; b.setAttribute('aria-pressed', String(on)); b.firstChild.textContent = on ? '✓ ' : '+ '; });
   const row = (dt, dd) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`, z = size();
   $('[data-k=tot]').innerHTML = row('Flowers', m(b.fl)) + (n ? row(esc(st.mode === 'wrap' ? (SHOP.wrap || {}).n || 'Wrap' : z ? z.n : 'Vase'), b.hold ? m(b.hold) : 'Free') : '') + (b.ex ? row('Extras', m(b.ex)) : '') + (b.tax ? row('Sales tax', m(b.tax)) : '') + row('Total', m(b.total));
   drawWhen();
   const pay = $('[data-pay]'); if (!busy) pay.textContent = `Pay ${m(b.total)}`; pay.setAttribute('aria-disabled', String(!n || !canOrder() || busy));
   $('[data-k=fine]').textContent = D.practice ? 'Practice: Square’s test cards only, no real money moves.' : D.ordering === 'test' ? 'Private test: a real card gets charged for real.' : 'You pay on Square’s page. Pick up at the stand, 445 Washington St.';
 }
+// the shop's closing dates from today on, soonest first
+const closings = () => (Array.isArray((window.FLORABELLA_SETTINGS || {}).closed) ? window.FLORABELLA_SETTINGS.closed : []).filter((c) => c && /^\d{4}-\d\d-\d\d$/.test(c.from)).map((c) => { const to = /^\d{4}-\d\d-\d\d$/.test(c.to) ? c.to : c.from; return { from: c.from, to, note: String(c.note || '').slice(0, 40), say: dayFmt(c.from) + (to !== c.from ? ` to ${dayFmt(to)}` : '') }; }).filter((c) => c.to >= today()).sort((a, b) => (a.from < b.from ? -1 : 1));
 let drawnDays = '';
 function drawWhen() { // only when the days changed, so an open list never closes under someone's finger
   const key = JSON.stringify([D.ordering, D.days]); if (key === drawnDays) return; drawnDays = key;
   const ok = canOrder(), sorry = $('[data-k=sorry]'), day = $('#f-day'), was = day.value;
   $('[data-k=form]').hidden = !ok; sorry.hidden = ok;
-  if (!ok) sorry.innerHTML = D.ordering === 'wait' ? 'Checking the pickup times…' : D.ordering === 'down' ? `We can’t reach the shop right now. Try again in a minute, or ${CALL}.` : D.ordering === 'paused' ? `Online orders are paused right now. To order flowers, ${CALL}.` : D.ordering === 'off' ? `Online orders aren’t open yet. To order flowers, ${CALL}.` : `There are no pickup times open right now. To order flowers, ${CALL}.`;
+  const shut = closings().find((c) => c.from <= today() && c.to >= today());
+  if (!ok) sorry.innerHTML = D.ordering === 'wait' ? 'Checking the pickup times…' : D.ordering === 'down' ? `We can’t reach the shop right now. Try again in a minute, or ${CALL}.` : D.ordering === 'paused' ? `Online orders are paused right now. To order flowers, ${CALL}.` : D.ordering === 'off' ? `Online orders aren’t open yet. To order flowers, ${CALL}.` : shut ? `The stand is closed ${shut.say}, so there are no pickup times yet.` : `There are no pickup times open right now. To order flowers, ${CALL}.`;
   day.innerHTML = D.days.map((d) => `<option value="${d.date}">${dayName(d.date)}, ${dayFmt(d.date)}</option>`).join('');
   if (D.days.some((d) => d.date === was)) day.value = was;
   drawTimes();
@@ -907,8 +913,8 @@ const WHY = {
 };
 function wrong(code) { const e = $('[data-k=err]'); if (code) e.querySelector('span').innerHTML = WHY[code] || WHY.try_again; e.classList.toggle('on', !!code); }
 function shake(k, el) { const f = $(`[data-k=${k}]`); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); el.focus(); }
-function setBusy(on) { busy = on; const p = $('[data-pay]'), to = on ? 'Opening Square…' : `Pay ${money(bill().total / 100)}`; p.setAttribute('aria-disabled', String(on || !count(st.s) || !canOrder())); if (p.textContent !== to) { p.textContent = to; roll(p.firstChild ? p : p); } }
-async function pay() {
+function setBusy(on) { busy = on; const p = $('[data-pay]'), to = on ? 'Opening Square…' : `Pay ${money(bill().total / 100)}`; p.setAttribute('aria-disabled', String(on || !count(st.s) || !canOrder())); if (p.textContent !== to) { p.textContent = to; roll(p); } }
+async function pay(again) {
   if (busy || !canOrder()) return;
   const nm = $('#f-name'), tel = $('#f-tel'), digits = tel.value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
   $$('.field.bad').forEach((f) => f.classList.remove('bad'));
@@ -921,9 +927,10 @@ async function pay() {
   if (!t || t.sig !== sig || !t.attempt) t = { sig, attempt: crypto.randomUUID(), before: (t && (t.token || t.before)) || '' };
   memo('fb-try', t); wrong(''); setBusy(true);
   const r = await ask({ ...body, attempt: t.attempt, replaces: t.before || undefined });
-  if (r.url && r.token) { memo('fb-try', { ...t, token: r.token }); location.href = r.url; return; } // Square's page. It sends them back here with ?order=
+  if (r.url && r.token) { memo('fb-try', { ...t, token: r.token }); goHome(r.url); return; } // fades out to Square's page. Square sends them back here with ?order=
   setBusy(false);
   if (r.error === 'already_paid' && r.token) return showOrder(r.token);
+  if (r.error === 'closed' && again !== true) { memo('fb-try', null); return pay(true); } // their old page was closed after a few hours: a new one, without asking them
   if (r.error === 'try_again' || r.error === 'square') memo('fb-try', { before: t.before }); // a fresh start next time
   if (['sold_out', 'price_changed', 'extra_gone'].includes(r.error) && window.FLORABELLA_RELOAD) await window.FLORABELLA_RELOAD();
   if (['time_gone', 'paused', 'ordering_off', 'price_changed'].includes(r.error)) await hear();
@@ -980,7 +987,7 @@ document.addEventListener('click', (e) => {
   else if ('checkout' in d) open(false);
   else if ('extras' in d) open(true);
   else if ('close' in d) close();
-  else if (d.x) { st.x[d.x] = !st.x[d.x]; update(null); $(`[data-x="${CSS.escape(d.x)}"]`).focus({ preventScroll: true }); }
+  else if (d.x) { st.x[d.x] = !st.x[d.x]; update(null); }
   else if ('pay' in d) pay();
   else if ('again' in d) { st.s = {}; st.x = {}; close(); update(null, 'New vase'); }
   else if ('change' in d) { looking++; history.replaceState(null, '', location.pathname); if (!OPENED && D.ordering !== 'test') return goHome('./'); $('#sh-h').textContent = st.mode === 'wrap' ? 'Your bouquet' : 'Your vase'; wrong(''); fill(); morph(() => { $('[data-k=done]').hidden = true; $('[data-k=order]').hidden = false; }); }
@@ -1035,7 +1042,7 @@ function drawFacts() {
   put('f-hours', said.some(([, h]) => h) ? runs.filter((r) => r.h).map((r) => `${r.a === 'Mon' && r.b === 'Sun' ? 'Every day' : r.a === r.b ? r.a : `${r.a} to ${r.b}`}, ${r.h}`).join('<br>') : '');
   const l = s.lead === null || s.lead === undefined ? NaN : +s.lead;
   put('f-lead', l > 0 ? `Order at least ${l < 60 ? `${l} minutes` : l < 1440 ? `${l / 60} hour${l === 60 ? '' : 's'}` : l === 1440 ? 'a day' : `${Math.round(l / 1440)} days`} ahead` : '');
-  put('f-closed', (Array.isArray(s.closed) ? s.closed : []).filter((c) => c && /^\d{4}-\d\d-\d\d$/.test(c.from) && (c.to || c.from) >= today() && c.from <= plus(today(), 45)).sort((a, b) => (a.from < b.from ? -1 : 1)).slice(0, 2).map((c) => `${dayFmt(c.from)}${c.to && c.to !== c.from ? ` to ${dayFmt(c.to)}` : ''}${c.note ? `, ${esc(String(c.note).slice(0, 40))}` : ''}`).join('<br>'));
+  put('f-closed', closings().filter((c) => c.from <= plus(today(), 45)).slice(0, 2).map((c) => c.say + (c.note ? ` (${esc(c.note)})` : '')).join('<br>'));
 }
 
 // A newer copy of the list arrives after the page opened on the saved one (live.js calls this). The tiles and cards that changed cross-fade to the new ones:

@@ -3,7 +3,7 @@
 //   { do: 'start' }   which flowers, how many, when. This prices it from the shop's own list and answers with Square's payment page
 //   { do: 'status' }  is this order paid (asks Square when it isn't sure)
 // It never trusts a price, a total or a "paid" from the page. Deploy it with verify_jwt off: buyers have no account.
-import { bostonDate, bostonTime, closeOrder, CORS, db, env, isLive, json, type Line, type Order, pickupDays, priceOrder, settle, type Shop, square, taxPercent } from '../_shared/florabella.ts';
+import { bostonDate, bostonTime, closeOrder, CORS, db, env, isLive, json, type Line, type Order, otherSquare, pickupDays, priceOrder, settle, type Shop, square, taxPercent } from '../_shared/florabella.ts';
 
 const text = (v: unknown, max: number): string => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const usPhone = (v: unknown): string | null => { const d = String(v ?? '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); return /^[2-9]\d{9}$/.test(d) ? `+1${d}` : null; };
@@ -59,7 +59,7 @@ async function start(shop: Shop, b: Record<string, unknown>, req: Request): Prom
   if (made.error || !made.order) return json({ error: made.error ?? 'try_again' }, made.error === 'too_many' ? 429 : 500);
   const o = made.order;
   if (o.sig !== sig) return json({ error: 'bad_order' }, 409); // the same press of Pay can't become another order
-  if (o.state !== 'waiting') return json({ error: o.state === 'closed' ? 'try_again' : 'already_paid', token: o.token }, 409);
+  if (o.state !== 'waiting') return json({ error: o.state === 'closed' ? 'closed' : 'already_paid', token: o.token }, 409); // closed: the page presses Pay again as a new order
   if (o.pay_url) return json({ url: o.pay_url, token: o.token }); // a double tap: the same page again
 
   const usd = (amount: number) => ({ amount, currency: 'USD' }), tax = taxPercent(shop.settings ?? {}), lead = Math.max(1, Math.round(Number(shop.settings?.lead ?? 0)));
@@ -67,14 +67,14 @@ async function start(shop: Shop, b: Record<string, unknown>, req: Request): Prom
   const r = await square('POST', '/v2/online-checkout/payment-links', {
     idempotency_key: o.id, // asked twice, Square makes one page
     order: {
-      location_id: env('SQUARE_LOCATION_ID'), reference_id: `F${o.no}`, ticket_name: `F${o.no} ${name}`.slice(0, 60),
+      location_id: env('SQUARE_LOCATION_ID'), reference_id: `F${o.no}`,
       line_items: priced.lines.filter((l: Line) => l.cents > 0).map((l: Line) => ({ name: l.name, quantity: String(l.n), base_price_money: usd(l.cents) })),
-      ...(tax ? { taxes: [{ uid: 'sales-tax', name: 'Sales tax', percentage: String(tax), type: 'ADDITIVE', scope: 'ORDER' }] } : {}),
+      ...(tax ? { taxes: [{ name: 'Sales tax', percentage: String(tax), type: 'ADDITIVE', scope: 'ORDER' }] } : {}),
       fulfillments: [{
         type: 'PICKUP', state: 'PROPOSED',
         pickup_details: {
           schedule_type: 'SCHEDULED', pickup_at: pickup, pickup_window_duration: 'PT30M', prep_time_duration: `PT${lead}M`,
-          note: [vase ? `In a vase: ${vase.name}.` : 'WRAPPED, no vase.', note && `Buyer’s note: ${note}`].filter(Boolean).join(' ').slice(0, 500),
+          note: [`F${o.no}.`, vase ? `In a vase: ${vase.name}.` : 'WRAPPED, no vase.', note && `Buyer’s note: ${note}`].filter(Boolean).join(' ').slice(0, 500), // what the stand reads
           recipient: { display_name: name, phone_number: phone },
         },
       }],
@@ -103,7 +103,10 @@ async function start(shop: Shop, b: Record<string, unknown>, req: Request): Prom
 /** Closes pages nobody finished, a few at a time, without making anyone wait for it. */
 function sweep(): void {
   const work = (async () => {
-    for (const o of await db<Order[]>('fb_stale')) { if (o.square_link_id) await closeOrder(o); else await db('fb_settle', { p_id: o.id, p_state: 'closed' }); }
+    for (const o of await db<Order[]>('fb_stale')) {
+      if (o.square_link_id && !otherSquare(o)) await closeOrder(o).catch((e) => console.error('sweep', e instanceof Error ? e.message : '')); // one that won't close doesn't hold up the others
+      else await db('fb_settle', { p_id: o.id, p_state: 'closed' });
+    }
   })().catch((e) => console.error('sweep', e instanceof Error ? e.message : ''));
   // deno-lint-ignore no-explicit-any
   (globalThis as any).EdgeRuntime?.waitUntil?.(work);

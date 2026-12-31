@@ -1,4 +1,4 @@
--- Florabella online orders. NOT APPLIED: paste it into Supabase › SQL Editor and press Run when Square is connected (supabase/README.md, step 4).
+-- Florabella online orders. NOT APPLIED: paste it into Supabase › SQL Editor and press Run when Square is connected (supabase/README.md, step 2).
 -- Safe to run again. It only adds: Florabella's own settings column, three switches and the order tables, all named fb_*.
 -- It touches no I Love Boston (ilb_*) table or function, no sign-in setting, and it opens nothing: ordering starts switched off.
 
@@ -123,6 +123,7 @@ begin
     state = case when p_state = 'waiting' then x.state                                                   -- nothing new
                  when p_state = 'closed' and x.state in ('paid', 'refunded', 'check') then x.state       -- it was paid after all
                  when p_state = 'paid' and x.state = 'refunded' then x.state                             -- an older answer that arrived late
+                 when p_state = 'check' and x.state in ('paid', 'refunded') then x.state                 -- the shop changed the order in Square after it was paid
                  else p_state end,
     payment_id = coalesce(p_payment, x.payment_id),
     paid_cents = greatest(x.paid_cents, coalesce(p_paid, 0)),
@@ -137,7 +138,7 @@ end $$;
 -- payment pages nobody finished: a Square link never runs out by itself, so the functions close these
 create or replace function public.fb_stale() returns jsonb language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(to_jsonb(s)), '[]'::jsonb) from (
-    select * from public.fb_orders where state = 'waiting' and (created_at < now() - interval '3 hours' or pickup_at < now()) order by created_at limit 3) s;
+    select * from public.fb_orders where state = 'waiting' and (created_at < now() - interval '3 hours' or pickup_at < now()) order by random() limit 3) s;
 $$;
 
 do $$ declare f regprocedure; begin

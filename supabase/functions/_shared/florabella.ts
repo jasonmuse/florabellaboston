@@ -133,10 +133,12 @@ export function pickupDays(s: Settings, now = new Date()): { date: string; times
 }
 
 // ---------- paid, or not ----------
+/** A practice order after the switch to the real Square (or the other way round): the Square we talk to now has never heard of it. */
+export const otherSquare = (o: Order): boolean => o.test === isLive();
 /** Asks Square about one order and writes down what it says. Coming back to our page proves nothing, and neither does the text of a message:
  *  "paid" needs Square's own order and payments to say so, for this shop, for the full amount, with the money actually taken. */
 export async function settle(o: Order, event?: { id: string; kind: string }): Promise<{ order: Order; pending: boolean }> {
-  if (!o.square_order_id) return { order: o, pending: false };
+  if (!o.square_order_id || otherSquare(o)) return { order: o, pending: false };
   const r = await square('GET', `/v2/orders/${encodeURIComponent(o.square_order_id)}`);
   if (!r.ok || !r.data.order) throw new Error(`square: order answered ${r.status}`);
   const so = r.data.order, ids: string[] = [...new Set<string>((so.tenders ?? []).map((t: { id?: string; payment_id?: string }) => String(t.payment_id || t.id || '')).filter(Boolean))].slice(0, 5);

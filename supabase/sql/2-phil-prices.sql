@@ -1,4 +1,4 @@
--- Phil's prices from Dec 15, 2026. NOT APPLIED: run it after 1-orders.sql, once Phil says they still hold (supabase/README.md, step 5).
+-- Phil's prices from Dec 15, 2026. NOT APPLIED: run it after 1-orders.sql, once Phil says they still hold (supabase/README.md, step 3).
 --   a stem: field flowers $5, roses $7, tulips $6, sunflowers $7, lilies $10, hydrangeas $10, peonies $10
 --   vases: small $10, medium $25, large $35. Paper wrap and ribbon: free.
 -- What he hasn't priced stays off with no price: daisies, carnations, eucalyptus, baby's breath, teddy bear, candy, chocolate. He sets those on admin.html.

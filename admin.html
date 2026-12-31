@@ -357,7 +357,7 @@ const lists = { vase: () => set.vases, addon: () => set.addons, wrap: () => [set
 const itemOf = (row) => lists[row.dataset.kind]().find((x) => (x.id || 'wrap') === row.dataset.id);
 const priced = (x, kind) => has(x.price) && (kind !== 'addon' || +x.price > 0); // a free vase or wrap is fine, a free extra is a price that's missing
 const forSale = (x, kind) => priced(x, kind) && (kind === 'addon' ? x.on === true : x.on !== false);
-const itemSay = (x, kind) => (!priced(x, kind) ? 'Needs a price' : !forSale(x, kind) ? 'Off' : +x.price ? 'On' : 'Free');
+const itemSay = (x, kind) => (!priced(x, kind) ? '' : !forSale(x, kind) ? 'Off' : +x.price ? 'On' : 'Free');
 const itemRow = (x, kind) => `<div class="row${forSale(x, kind) ? '' : ' oos'}" data-kind="${kind}" data-id="${esc(x.id || 'wrap')}"><span class="ph">${ICON[kind]}</span>
     <div class="nm"><input value="${esc(x.name)}" aria-label="Name" data-item="name" maxlength="40"><div class="pr">$<input value="${esc(shown(x.price))}" inputmode="decimal" aria-label="Price of ${esc(x.name)}" data-item="price" maxlength="6" placeholder="set a price" style="width:${Math.max(1, shown(x.price).length) + .6}ch"><span class="st">${itemSay(x, kind)}</span></div></div>
     <div class="ctl"><button class="sw" role="switch" aria-checked="${forSale(x, kind)}" aria-label="Sell ${esc(x.name)}" data-item-on></button>${kind === 'wrap' ? '' : `<button class="x" aria-label="Remove ${esc(x.name)}" data-item-del>&times;</button>`}</div></div>`;
@@ -392,7 +392,7 @@ function closingSheet() {
   openSheet(`<h2>Closing dates</h2>
     <div class="f"><label for="nc-a">First day closed</label><input class="in" id="nc-a" type="date"></div>
     <div class="f"><label for="nc-b">Last day closed</label><input class="in" id="nc-b" type="date"></div>
-    <div class="f"><label for="nc-n">Why (optional, people see it)</label><input class="in" id="nc-n" maxlength="40" placeholder="Closed for winter"></div>
+    <div class="f"><label for="nc-n">Why (optional, people see it)</label><input class="in" id="nc-n" maxlength="40" placeholder="Winter break"></div>
     <button class="btn" data-save-closing>Add these dates</button><button class="btn ghost" data-close>Cancel</button>`);
 }
 // is the shop taking orders? The server knows. Until Square is connected and tested the answer is "not open yet", and there's nothing here to press
