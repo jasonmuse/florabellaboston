@@ -6,18 +6,19 @@
      The page stays hidden until this has decided, so nothing flashes by. Two other people get in, and the server checks both first: whoever has the private test link, and a buyer coming back from Square to their own order. -->
 <style id="shut">html{display:none!important}</style>
 <noscript><meta http-equiv="refresh" content="0;url=./"></noscript>
-<script src="config.js?v=p"></script>
+<script src="config.js?v=off"></script><!-- v= says the same as FLORABELLA_ORDERING in config.js. Change both together, so a fresh copy of this page never reads an old switch -->
 <script>
 window.FLORABELLA_DOOR = (function () {
   var D = window.FLORABELLA_DB || {}, q = new URLSearchParams(location.search), on = window.FLORABELLA_ORDERING === 'on', order = q.get('order') || '', test = q.get('test') || '';
   try { if (test) sessionStorage.setItem('fb-test', test); else test = sessionStorage.getItem('fb-test') || ''; } catch (e) {}
   var home = function () { location.replace('./'); return new Promise(function () {}); };
   var show = function () { var s = document.getElementById('shut'); if (s) s.remove(); };
-  // one question to the server (supabase/functions/square-checkout). No connection is an answer too
+  // one question to the server (supabase/functions/square-checkout). No connection is an answer too, and so is one that hangs. Pay gets longer: the server has to ask Square
   window.FLORABELLA_ASK = function (body) {
     if (test) body.test = test;
-    return fetch(String(D.url || '').replace(/\/$/, '') + '/functions/v1/square-checkout', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', apikey: D.key || '' }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json(); }).catch(function () { return { error: 'down' }; });
+    return Promise.race([new Promise(function (r) { setTimeout(r, body.do === 'start' ? 30000 : 10000, { error: 'down', hung: true }); }),
+      fetch(String(D.url || '').replace(/\/$/, '') + '/functions/v1/square-checkout', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', apikey: D.key || '' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); }).catch(function () { return { error: 'down' }; })]);
   };
   if (!on && !order && !test) return home();
   if (on) show();
@@ -888,7 +889,7 @@ function show() { sheet.hidden = false; requestAnimationFrame(() => requestAnima
 function open(toExtras) {
   lastFocus = document.activeElement; looking++;
   $('#sh-h').textContent = st.mode === 'wrap' ? 'Your bouquet' : 'Your vase'; $('[data-k=done]').hidden = true; $('[data-k=order]').hidden = false; wrong(''); fill(); show();
-  if (Date.now() - heard > 18e4 && D.ordering !== 'wait') hear(); // times go by: ask again after three minutes
+  if (D.ordering === 'down' || (Date.now() - heard > 18e4 && D.ordering !== 'wait')) hear(); // no answer last time: ask again. Times go by: ask again after three minutes
   $('#sh-h').focus({ preventScroll: true });
   if (toExtras) setTimeout(() => $('#extras').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }), 260);
 }
@@ -909,7 +910,7 @@ const WHY = {
   name: 'Which name is the order for?', phone: 'That phone number doesn’t look right. Check the 10 digits.', empty: 'Your vase is empty. Add a few flowers first.',
   sold_out: 'Something in your vase just sold out. Have another look, then pay.', extra_gone: 'One of the extras just sold out. Have another look, then pay.', price_changed: 'A price just changed. Here’s the new total.', time_gone: 'That pickup time is gone. Please pick another one.',
   paused: `Online orders were just paused. To order flowers, ${CALL}.`, ordering_off: `Online orders aren’t open right now. To order flowers, ${CALL}.`, too_many: `That’s a lot of tries. Wait ten minutes, or ${CALL}.`,
-  square: `Square didn’t answer.${NOTHING} Try again in a moment.`, down: `We can’t reach the shop right now.${NOTHING} Try again in a minute, or ${CALL}.`, try_again: `That didn’t work.${NOTHING} Try once more.`,
+  square: `Square didn’t answer.${NOTHING} Try again in a moment.`, still_open: `Your earlier payment page is still open and Square didn’t close it, so we didn’t open a second one.${NOTHING} Try again in a moment, or ${CALL}.`, down: `We can’t reach the shop right now.${NOTHING} Try again in a minute, or ${CALL}.`, try_again: `That didn’t work.${NOTHING} Try once more.`,
 };
 function wrong(code) { const e = $('[data-k=err]'); if (code) e.querySelector('span').innerHTML = WHY[code] || WHY.try_again; e.classList.toggle('on', !!code); }
 function shake(k, el) { const f = $(`[data-k=${k}]`); f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); el.focus(); }
@@ -931,7 +932,7 @@ async function pay(again) {
   setBusy(false);
   if (r.error === 'already_paid' && r.token) return showOrder(r.token);
   if (r.error === 'closed' && again !== true) { memo('fb-try', null); return pay(true); } // their old page was closed after a few hours: a new one, without asking them
-  if (r.error === 'try_again' || r.error === 'square') memo('fb-try', { before: t.before }); // a fresh start next time
+  if (r.error === 'try_again' || r.error === 'square') memo('fb-try', { before: t.token || t.before }); // a fresh start next time, and the page they may still have open gets closed first
   if (['sold_out', 'price_changed', 'extra_gone'].includes(r.error) && window.FLORABELLA_RELOAD) await window.FLORABELLA_RELOAD();
   if (['time_gone', 'paused', 'ordering_off', 'price_changed'].includes(r.error)) await hear();
   fill(); wrong(r.error || 'try_again');
@@ -966,7 +967,7 @@ async function showOrder(token) {
     const o = await ask({ do: 'status', order: token }); if (me !== looking) return;
     if (o.error === 'no_order') return say(CALM, 'We can’t find that order', `If you paid, your receipt from Square is in your email. Please ${CALL}.`, BTN.change);
     if (o.state && o.state !== 'waiting') { tell(o); live.textContent = $('[data-k=done]').innerText; return; }
-    const now = o.pending ? 'pending' : o.state ? (i > 2 ? 'waiting' : '') : i > 2 ? 'down' : '';
+    const now = o.pending ? 'pending' : o.state ? (i > 2 ? 'waiting' : '') : i > 2 || o.hung ? 'down' : '';
     if (now && now !== told) { told = now; if (now === 'down') say(CALM, 'We can’t check right now', `If you paid, your receipt from Square is in your email. We’ll keep trying, or ${CALL}.`); else tell(o); }
     await wait(i < 3 ? 1100 : i < 12 ? 4000 : 15000);
   }
@@ -990,7 +991,7 @@ document.addEventListener('click', (e) => {
   else if (d.x) { st.x[d.x] = !st.x[d.x]; update(null); }
   else if ('pay' in d) pay();
   else if ('again' in d) { st.s = {}; st.x = {}; close(); update(null, 'New vase'); }
-  else if ('change' in d) { looking++; history.replaceState(null, '', location.pathname); if (!OPENED && D.ordering !== 'test') return goHome('./'); $('#sh-h').textContent = st.mode === 'wrap' ? 'Your bouquet' : 'Your vase'; wrong(''); fill(); morph(() => { $('[data-k=done]').hidden = true; $('[data-k=order]').hidden = false; }); }
+  else if ('change' in d) { looking++; const was = new URLSearchParams(location.search).get('order'), m = memo('fb-try'); if (was && !(m && (m.token || m.before))) memo('fb-try', { before: was }); /* their order link, opened in a fresh tab: its page gets closed first too */ history.replaceState(null, '', location.pathname); if (!OPENED && D.ordering !== 'test') return goHome('./'); $('#sh-h').textContent = st.mode === 'wrap' ? 'Your bouquet' : 'Your vase'; wrong(''); fill(); morph(() => { $('[data-k=done]').hidden = true; $('[data-k=order]').hidden = false; }); }
   else if ('undo' in d) { if (undoFn) undoFn(); undoFn = null; $('[data-k=toast]').classList.remove('show'); }
   else if ('home' in d) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); askLeave(t.href); }
   else if ('stay' in d) stay();
@@ -1084,9 +1085,10 @@ window.FLORABELLA_REFRESH = () => {
 };
 })();
 };
-window.FLORABELLA_NOLIST = () => { // the very first visit with no connection to the shop: say so, never show made-up flowers or prices
-  const g = document.querySelector('[data-k=rgrid]'); g.className = 'tp'; g.innerHTML = '<div class="nolist"><p>We can’t reach the shop right now. Try again in a minute, or call the stand.</p><a class="btn pri" href="">Try again</a></div>';
-  document.querySelector('.seg').hidden = true; document.querySelector('[data-k=vasebox] .sum').hidden = true; document.querySelector('[data-fav]').hidden = true; document.querySelector('[data-k=hint]').textContent = '';
+window.FLORABELLA_NOLIST = () => { // the very first visit with no connection to the shop: say so, never show made-up flowers or prices. Gives back the way to undo it, for a list that comes after all
+  const $ = (s) => document.querySelector(s), g = $('[data-k=rgrid]'), hint = $('[data-k=hint]'), said = hint.innerHTML, off = [$('.seg'), $('[data-k=vasebox] .sum'), $('[data-fav]')]; g.className = 'tp'; g.innerHTML = '<div class="nolist"><p>We can’t reach the shop right now. Try again in a minute, or call the stand.</p><a class="btn pri" href="">Try again</a></div>';
+  off.forEach((e) => { e.hidden = true; }); hint.textContent = '';
+  return () => { g.className = 'rgrid'; g.innerHTML = ''; off.forEach((e) => { e.hidden = false; }); hint.innerHTML = said; };
 };
 </script>
 <button class="tg" data-theme-toggle type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="su" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="mo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8 8 0 0 1 9.8 4 8 8 0 1 0 20 14.2Z"/></svg></button>

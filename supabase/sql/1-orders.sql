@@ -2,8 +2,27 @@
 -- Safe to run again. It only adds: Florabella's own settings column, three switches and the order tables, all named fb_*.
 -- It touches no I Love Boston (ilb_*) table or function, no sign-in setting, and it opens nothing: ordering starts switched off.
 
+-- 0. Look before handing anything out. Step 1 lets signed-in people save one more column, and what keeps that to the shop's owners is a rule made earlier, with the shop's list.
+-- So this tries to change the shop as a signed-in stranger, and takes the try back. If it would have worked, or if it can't be tried, everything stops here and nothing is added.
+do $$
+declare hit int := 0;
+begin
+  begin
+    perform set_config('request.jwt.claims', '{"role": "authenticated", "email": "not-an-owner@example.com"}', true);
+    set local role authenticated;
+    begin
+      update public.shop_state set flowers = flowers;
+      get diagnostics hit = row_count;
+    exception when insufficient_privilege then null;  -- not even allowed to try: good
+    end;
+    raise exception using errcode = 'FB000';  -- takes everything in this block back: the role, the pretend sign-in, any change
+  exception when sqlstate 'FB000' then null;
+  end;
+  if hit > 0 then raise exception 'Stopped, nothing was added: someone who is not an owner can change the shop. Look at the policies on shop_state first.'; end if;
+end $$;
+
 -- 1. What the shop edits on admin.html next to the flowers: vase sizes, extras, hours, closing dates.
--- Anyone can read it (the vase builder needs it), only the shop's owners can change it (the rules that are already on shop_state).
+-- Anyone can read it (the vase builder needs it), only the shop's owners can change it (the rule that step 0 just tried out).
 alter table public.shop_state add column if not exists settings jsonb not null default '{}'::jsonb;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'shop_state_settings_ok') then

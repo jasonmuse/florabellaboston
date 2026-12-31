@@ -37,16 +37,17 @@ export async function db<T = any>(fn: string, args: Record<string, unknown> = {}
 
 // ---------- Square ----------
 // deno-lint-ignore no-explicit-any
-export type Answer = { ok: boolean; status: number; data: any };
+export type Answer = { ok: boolean; status: number; data: any; errors: { code?: string; field?: string }[] };
+/** ok = Square did it and named no error. An answer with an error in it is an error, whatever else came along. */
 export async function square(method: string, path: string, body?: unknown): Promise<Answer> {
   const r = await fetch(squareBase() + path, {
     method, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(15_000),
     headers: { 'square-version': VERSION, authorization: `Bearer ${env('SQUARE_ACCESS_TOKEN')}`, 'content-type': 'application/json' },
   });
-  const data = await r.json().catch(() => ({}));
+  const data = (await r.json().catch(() => null)) ?? {}, errors: Answer['errors'] = Array.isArray(data.errors) ? data.errors : [], ok = r.ok && !errors.length;
   // what went wrong, in codes only: never the buyer's name or number
-  if (!r.ok) console.error('square', method, path.split('/').slice(0, 4).join('/'), r.status, (data.errors ?? []).map((e: { code?: string; field?: string }) => `${e.code ?? ''}${e.field ? ` (${e.field})` : ''}`).join(', '));
-  return { ok: r.ok, status: r.status, data };
+  if (!ok) console.error('square', method, path.split('/').slice(0, 4).join('/'), r.status, errors.map((e) => `${e.code ?? ''}${e.field ? ` (${e.field})` : ''}`).join(', '));
+  return { ok, status: r.status, data, errors };
 }
 
 // ---------- what the shop set on admin.html ----------
@@ -81,7 +82,7 @@ export function priceOrder(shop: Shop, want: Record<string, unknown>): { lines: 
   if (!stems.length) return { error: 'empty' };
   for (const [id, n] of stems) {
     const f = flowers.find((x) => x?.id === id), c = cents(f?.price);
-    if (!f || f.inStock === false || !c) return { error: 'sold_out' }; // gone, sold out, or no price yet
+    if (!f || f.inStock === false || !c) return { error: 'sold_out' }; // gone, sold out, or no price yet. $0 is no price: only the vase and the wrap can be free, and the stand's order in Square leaves out what costs nothing
     lines.push({ kind: 'flower', id, name: String(f.name ?? id).slice(0, 60), n, cents: c });
   }
   if (want.mode === 'wrap') {
@@ -157,11 +158,15 @@ export async function settle(o: Order, event?: { id: string; kind: string }): Pr
   return { order, pending: pending && order.state === 'waiting' };
 }
 
-/** Takes an unpaid payment page down, so it can't be paid later by mistake. If it was paid a moment ago, that wins. */
-export async function closeOrder(o: Order): Promise<Order> {
-  const now = (await settle(o)).order;
-  if (now.state !== 'waiting' || !now.square_link_id) return now;
-  const r = await square('DELETE', `/v2/online-checkout/payment-links/${encodeURIComponent(now.square_link_id)}`);
-  if (!r.ok && r.status !== 404) return now;
-  return (await settle(now)).order;
+/** Takes an unpaid payment page down, so it can't be paid later by mistake. Only "closed" means nobody can pay on it any more.
+ *  Paid a moment ago? Then that wins. Still "waiting"? Then it can still be paid: a payment is on its way (pending), or Square didn't take the page down. */
+export async function closeOrder(o: Order): Promise<{ order: Order; pending: boolean }> {
+  let now = await settle(o);
+  if (now.order.state !== 'waiting' || now.pending) return now;
+  if (o.square_link_id && !otherSquare(o)) {
+    const r = await square('DELETE', `/v2/online-checkout/payment-links/${encodeURIComponent(o.square_link_id)}`);
+    now = await settle(now.order); // Square cancels the order along with its page, so the order is the better proof
+    if (now.order.state !== 'waiting' || now.pending || !(r.ok || r.status === 404)) return now;
+  }
+  return { order: await db<Order>('fb_settle', { p_id: o.id, p_state: 'closed' }), pending: false }; // its page is gone, or there never was one
 }

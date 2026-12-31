@@ -16,7 +16,7 @@ Access means Phil adds the developer to his Square team with both permissions: *
 
 The subscription: URL exactly `https://fjbjmmzapoorjxgdvyzp.supabase.co/functions/v1/square-webhook`, API version `2026-11-18`, events `payment.created`, `payment.updated`, `refund.created`, `refund.updated`.
 
-**2. The database and the page, 5 min.** Supabase › SQL Editor: paste `sql/1-orders.sql`, Run. Merge the pull request. Nothing opens: the page still sends everyone home, and `admin.html` gets two new tabs, Extras and Hours.
+**2. The database and the page, 5 min.** Supabase › SQL Editor: paste `sql/1-orders.sql`, Run. It first tries to change the shop as a signed-in stranger; if that works, or can't be tried, it stops with an error and adds nothing. Merge the pull request. Nothing opens: the page still sends everyone home, and `admin.html` gets two new tabs, Extras and Hours.
 
 **3. Prices and hours with Phil, 10 min.** If his Dec 15 prices still hold, run `sql/2-phil-prices.sql` and read him the list it prints. On `admin.html` he sets his hours, closing dates, time to get ready, prices for the extras, and sales tax if his register adds it.
 
@@ -32,7 +32,7 @@ select page || '?test=' || test_key as private_test_link from public.fb_config;
 
 **5. One real order, 10 min.** Open that link and buy one stem with a real card. It has to end on thank you, and show up in Phil's Square app as a pickup. Refund it there.
 
-**6. Open it, 2 min.** `update public.fb_config set ordering = 'on';`, then `FLORABELLA_ORDERING = 'on'` in `config.js`. Link the builder from the homepage, and take its `noindex` line out when it should be found.
+**6. Open it, 2 min.** `update public.fb_config set ordering = 'on';`. Then change `off` to `on` in two places, in one commit: `FLORABELLA_ORDERING` in `config.js`, and `config.js?v=off` near the top of `builder-off.html`. That way a fresh copy of the page never reads an old switch. A browser that was on it in the last ten minutes still goes to the homepage until its own copy runs out. Link the builder from the homepage, and take its `noindex` line out when it should be found.
 
 **To stop:** `update public.fb_config set ordering = 'off';` ends new orders at once. Phil can also pause them himself on `admin.html` › Hours. Orders already paid stay in Square.
 
@@ -54,6 +54,7 @@ Wine is refused by the server and by `admin.html`, whatever the list says, until
 
 1. `builder-off.html` asks `square-checkout` if ordering is open and which pickup times there are.
 2. The buyer presses Pay. The page sends only *which* flowers, *how many* and *when*. The server prices it from the shop's own list and asks Square for a payment page. If the page showed a different total, nobody is charged and the page shows the new one.
+   If they come back and change the vase, their old payment page is closed before a new one opens. When Square doesn't close it, or a payment on it is still on its way, no second page opens.
 3. The buyer pays on Square's page and comes back. The page asks the server if it's paid, and the server asks Square. Only then does it say thank you.
 4. Square also tells `square-webhook`, signed, so an order counts as paid even if the buyer closed the tab. The same message twice is one payment.
 
@@ -71,6 +72,7 @@ Wine is refused by the server and by `admin.html`, whatever the list says, until
 - Paid orders show up in Square's Orders with the items, the time, the name and the phone number. Phil marks them picked up there; Square doesn't do that by itself. Refunds are made in Square too.
 - An order nobody pays is closed after three hours, or once its pickup time has passed. That happens when the next person opens the shop.
 - `fb_orders.state = 'check'` means money came in but the amount or the shop wasn't what we asked for. The buyer is told to call, never "thank you".
+- A flower or an extra at $0 counts as having no price yet: the shop doesn't show it and the server refuses it. Only a vase size and the wrap can be free.
 - Names, phone numbers and notes are kept in `fb_orders`. No page can read that table, not even signed in.
 
 ## Test it

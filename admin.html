@@ -326,9 +326,11 @@ function showSent() { const el = $('[data-k=sent]'), b = document.createElement(
 
 // flowers
 const has = (p) => p !== null && p !== undefined && p !== '' && +p >= 0, shown = (p) => (has(p) ? plain(p) : ''); // a price that isn't set yet stays empty, it isn't $0
-const stock = (f) => (f.inStock !== false ? 'In stock' : !(+f.price > 0) ? 'Needs a price' : !PHOTOS.includes(f.photo) ? 'Needs a picture' : 'Out of stock');
+const sells = (f) => !!f && f.inStock !== false && +f.price > 0; // $0 is a price that's missing: the shop doesn't show that flower and the server refuses it (only a vase and the wrap can be free)
+const stock = (f) => (sells(f) ? 'In stock' : !(+f.price > 0) ? 'Needs a price' : !PHOTOS.includes(f.photo) ? 'Needs a picture' : 'Out of stock');
+function fitFlower(row, f) { const on = sells(f); row.classList.toggle('oos', !on); row.querySelector('.sw').setAttribute('aria-checked', String(on)); row.querySelector('.st').textContent = stock(f); }
 function flowerRow(f) {
-  const on = f.inStock !== false;
+  const on = sells(f);
   return `<div class="row${on ? '' : ' oos'}" data-id="${esc(f.id)}"><span class="ph">${img(f.photo)}</span>
     <div class="nm"><input value="${esc(f.name)}" aria-label="Name" data-edit="name" maxlength="40"><div class="pr">$<input value="${esc(shown(f.price))}" inputmode="decimal" aria-label="Price per stem" data-edit="price" maxlength="6" placeholder="?" style="width:${Math.max(1, shown(f.price).length) + .6}ch">a stem<span class="st">${stock(f)}</span></div></div>
     <div class="ctl"><button class="sw" role="switch" aria-checked="${on}" aria-label="In stock" data-stock></button><button class="x" aria-label="Remove ${esc(f.name)}" data-del>&times;</button></div></div>`;
@@ -340,7 +342,7 @@ const total = (s) => cents(Object.entries(s).reduce((a, [id, n]) => a + ((byId(i
 const plural = (w, n) => n === 1 || /breath|eucalyptus|s$/.test(w) ? w : /(lil|dais)y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's';
 const stems = (s) => Object.values(s).reduce((a, n) => a + n, 0);
 function specialCard(r) {
-  const missing = Object.keys(r.s).filter((id) => !byId(id) || byId(id).inStock === false);
+  const missing = Object.keys(r.s).filter((id) => !sells(byId(id)));
   const what = Object.entries(r.s).map(([id, n]) => `${n} ${esc(plural((byId(id) || { name: 'removed flower' }).name.toLowerCase(), n))}`).join(', ');
   return `<div class="sp${r.on === false ? ' off' : ''}" data-id="${esc(r.id)}"><div class="top"><h3>${esc(r.n)}</h3><button class="sw" role="switch" aria-checked="${r.on !== false}" aria-label="Show in shop" data-show></button></div>
     ${r.note ? `<span class="tag">${esc(r.note)}</span>` : ''}<p>${stems(r.s)} stems · ${usd(total(r.s))} · ${r.mode === 'wrap' ? 'wrapped' : 'in a vase'} · ${what}</p>
@@ -421,7 +423,7 @@ function specialSheet(r) {
   const wrap = sheetDraft.mode === 'wrap';
   // every flower stays in the list, sold out ones dimmed with a tag (they count in the total, so they must be seen and changeable); a flower Phil removed still shows if the special has it
   const stemRow = (f, why) => `<div class="stem${why ? ' so' : ''}" data-sid="${esc(f.id)}">${why === 'removed' ? '<span class="noimg"></span>' : img(f.photo)}<div class="sn"><b>${esc(f.name)}${why === 'removed' ? '' : ` <span class="pp">${+f.price > 0 ? usd(f.price) : 'no price yet'}</span>`}</b>${why ? `<span class="sold">${why}</span>` : ''}</div><div class="stp"><button data-dec aria-label="One less">−</button><output>${sheetDraft.s[f.id] || 0}</output><button data-inc aria-label="One more"${why === 'removed' ? ' disabled' : ''}>+</button></div></div>`;
-  const rows = fl.map((f) => stemRow(f, f.inStock === false ? 'sold out' : '')).join('') + Object.keys(sheetDraft.s).filter((id) => !byId(id)).map((id) => stemRow({ id, name: 'Removed flower' }, 'removed')).join('');
+  const rows = fl.map((f) => stemRow(f, sells(f) ? '' : 'sold out')).join('') + Object.keys(sheetDraft.s).filter((id) => !byId(id)).map((id) => stemRow({ id, name: 'Removed flower' }, 'removed')).join('');
   openSheet(`<h2>${r ? 'Edit special' : 'New special'}</h2>
     <div class="f"><label for="ns-n">Name</label><input class="in" id="ns-n" maxlength="40" value="${r ? esc(r.n) : ''}" placeholder="Valentine’s dozen"></div>
     <div class="f"><label for="ns-t">Tag (optional)</label><input class="in" id="ns-t" maxlength="30" value="${r ? esc(r.note || '') : ''}" placeholder="This week only"></div>
@@ -434,7 +436,7 @@ function specialSheet(r) {
 function sheetTotal() {
   const t = $('[data-k=tot]'); if (!t) return;
   t.textContent = `${stems(sheetDraft.s)} stems · ${usd(total(sheetDraft.s))}`;
-  $('[data-k=soldnote]').classList.toggle('on', Object.keys(sheetDraft.s).some((id) => !byId(id) || byId(id).inStock === false));
+  $('[data-k=soldnote]').classList.toggle('on', Object.keys(sheetDraft.s).some((id) => !sells(byId(id))));
 }
 
 // toast with undo
@@ -466,12 +468,12 @@ document.addEventListener('click', (e) => {
   else if ('saveClosing' in d) { const a = $('#nc-a').value, b = $('#nc-b').value || a; if (!a) return $('#nc-a').focus(); if (b < a) { toast('The last day is before the first one'); return $('#nc-b').focus(); } set.closed.push({ from: a, to: b, note: $('#nc-n').value.trim() }); set.closed.sort((x, y) => (x.from < y.from ? -1 : 1)); save(); closeSheet(); drawClosed(); popIn(`[data-closed="${set.closed.findIndex((c) => c.from === a && c.to === b)}"]`); }
   else if ('closedDel' in d) { const row = t.closest('[data-closed]'), i = +row.dataset.closed, c = set.closed[i]; removeRow(row, () => { set.closed.splice(set.closed.indexOf(c), 1); save(); drawClosed(); }); row.style.opacity = 0; row.style.transform = 'translateX(-24px)'; toast('Removed those dates', () => { set.closed.splice(i, 0, c); save(); drawClosed(); popIn(`[data-closed="${i}"]`); }); }
   else if ('pause' in d) { set.paused = !set.paused; t.setAttribute('aria-checked', String(!set.paused)); save(); $('[data-k=online-say]').textContent = set.paused ? 'Paused. People can look, but not order.' : 'On. Paid orders show up in your Square app.'; }
-  else if ('stock' in d) { const row = t.closest('.row'), f = byId(row.dataset.id); if (f.inStock === false && !(+f.price > 0)) { toast('Give it a price first'); return row.querySelector('[data-edit=price]').focus(); } if (f.inStock === false && !PHOTOS.includes(f.photo)) return toast('It needs a picture first. Text Jason a photo.'); f.inStock = f.inStock === false; t.setAttribute('aria-checked', String(f.inStock)); row.classList.toggle('oos', !f.inStock); row.querySelector('.st').textContent = stock(f); save(); }
+  else if ('stock' in d) { const row = t.closest('.row'), f = byId(row.dataset.id); if (!(+f.price > 0)) { toast('Give it a price first'); return row.querySelector('[data-edit=price]').focus(); } if (f.inStock === false && !PHOTOS.includes(f.photo)) return toast('It needs a picture first. Text Jason a photo.'); f.inStock = f.inStock === false; fitFlower(row, f); save(); }
   else if ('del' in d) { const row = t.closest('.row'), i = fl.findIndex((f) => f.id === row.dataset.id), f = fl[i]; removeRow(row, () => { fl.splice(i, 1); save(); drawFlowers(); }); toast(`Removed ${f.name}`, () => { fl.splice(i, 0, f); save(); drawFlowers(); popIn(`.row[data-id="${CSS.escape(f.id)}"]`); }); }
   else if (d.new === 'flower') newFlowerSheet();
   else if (d.new === 'special') specialSheet(null);
   else if ('photo' in d) { sheetDraft.photo = d.photo; $$('.pick button').forEach((b) => b.setAttribute('aria-pressed', String(b === t))); }
-  else if ('saveFlower' in d) { const n = $('#nf-n').value.trim(), p = cents(num($('#nf-p').value)); if (!n) { $('#nf-n').focus(); return; } if (!(p >= 0 && p < 1000)) { $('#nf-p').focus(); return; } const f = { id: uid(n), name: n, price: p, photo: sheetDraft.photo, inStock: true }; fl.push(f); save(); closeSheet(); drawFlowers(); popIn(`.row[data-id="${CSS.escape(f.id)}"]`); toast(`Added ${n}`); }
+  else if ('saveFlower' in d) { const n = $('#nf-n').value.trim(), p = cents(num($('#nf-p').value)); if (!n) { $('#nf-n').focus(); return; } if (!(p > 0 && p < 1000)) { $('#nf-p').focus(); return; } const f = { id: uid(n), name: n, price: p, photo: sheetDraft.photo, inStock: true }; fl.push(f); save(); closeSheet(); drawFlowers(); popIn(`.row[data-id="${CSS.escape(f.id)}"]`); toast(`Added ${n}`); }
   else if ('mode' in d) { sheetDraft.mode = d.mode === 'wrap' ? 'wrap' : 'vase'; const g = t.closest('.two'); g.dataset.on = sheetDraft.mode === 'wrap' ? 1 : 0; $$('[role=radio]', g).forEach((b) => b.setAttribute('aria-checked', String(b === t))); }
   else if ('inc' in d || 'dec' in d) { const id = t.closest('.stem').dataset.sid, v = Math.max(0, Math.min(24, (sheetDraft.s[id] || 0) + ('inc' in d ? 1 : -1))); if (v) sheetDraft.s[id] = v; else delete sheetDraft.s[id]; t.parentElement.querySelector('output').textContent = v; sheetTotal(); }
   else if ('saveSpecial' in d) { const n = $('#ns-n').value.trim(); if (!n) { $('#ns-n').focus(); return; } if (!stems(sheetDraft.s)) { toast('Add at least one flower'); return; } const note = $('#ns-t').value.trim(); if (sheetDraft.id) { Object.assign(sp.find((r) => r.id === sheetDraft.id), { n, note, s: sheetDraft.s, mode: sheetDraft.mode }); } else sp.unshift({ id: uid(n), n, note, s: sheetDraft.s, on: true, mode: sheetDraft.mode }); save(); closeSheet(); drawSpecials(); toast(sheetDraft.id ? 'Special saved' : `Added ${n}`); }
@@ -498,7 +500,7 @@ document.addEventListener('change', (e) => {
   const inp = e.target.closest('[data-edit]'); if (!inp) return;
   const f = byId(inp.closest('.row').dataset.id);
   if (inp.dataset.edit === 'name') { const v = inp.value.trim(); if (v) f.name = v.slice(0, 40); else inp.value = f.name; }
-  else { const v = cents(num(inp.value)); if (v >= 0 && v < 1000) f.price = v; inp.value = shown(f.price); fitPrice(inp); inp.closest('.row').querySelector('.st').textContent = stock(f); }
+  else { const v = cents(num(inp.value)); if (v >= 0 && v < 1000) f.price = v; inp.value = shown(f.price); fitPrice(inp); fitFlower(inp.closest('.row'), f); }
   save();
 });
 const fitPrice = (inp) => { inp.style.width = Math.max(1, inp.value.length) + .6 + 'ch'; }; // the price box is only as wide as its number

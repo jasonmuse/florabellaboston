@@ -43,7 +43,7 @@ async function database() {
 // ---------- the part of Supabase's address the pages and the functions use ----------
 const user = (email) => `standin.${Buffer.from(email).toString('hex')}.user`;
 function gateway(D, functions) {
-  return async (method, url, headers, body) => {
+  const gate = async (method, url, headers, body) => {
     const u = new URL(url), h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])), key = h.apikey, bearer = (h.authorization || '').replace(/^Bearer /, ''), m = /^standin\.([0-9a-f]+)\.user$/.exec(bearer);
     if (method === 'OPTIONS') return reply({});
     const f = /^\/functions\/v1\/([\w-]+)$/.exec(u.pathname);
@@ -54,6 +54,7 @@ function gateway(D, functions) {
     try {
       const rpc = /^\/rest\/v1\/rpc\/(\w+)$/.exec(u.pathname);
       if (rpc) {
+        if (gate.broken === rpc[1]) return reply({ message: 'pretend trouble' }, 500);
         const [p] = await D.q(`select p.proargnames as names, array(select format_type(t, null) from unnest(p.proargtypes) t) as types from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = $1`, [rpc[1]]);
         if (!p) return reply({ code: 'PGRST202' }, 404);
         const given = JSON.parse(body || '{}'), args = Object.keys(given).map((k) => { const i = (p.names || []).indexOf(k); if (i < 0) throw new Error('no argument ' + k); return `${k} => ($1::jsonb ${p.types[i] === 'jsonb' ? '->' : '->>'} '${k}')::${p.types[i]}`; });
@@ -67,11 +68,15 @@ function gateway(D, functions) {
       return reply({}, 405);
     } catch (e) { return reply({ code: e.code, message: e.message }, /permission denied/.test(e.message) ? 401 : 400); }
   };
+  gate.broken = ''; // the name of one database function that fails for now
+  return gate;
 }
 
 // ---------- the pretend Square: payment pages, orders, payments, refunds and signed messages, in the shapes its documentation gives ----------
+// Its bad days: down (answers nothing), skew (adds up cents of its own), stuck (won't take a payment page down), lost (takes it down, but the answer is an error),
+// lag (it's down, and the order still reads as open), odd (an error code that comes along with a payment page)
 async function square() {
-  const S = { orders: {}, links: {}, payments: {}, byKey: {}, asked: [], deleted: [], sent: [], n: 0, down: false, skew: 0, hook: null, onPay: true }, nid = (p) => `${p}${String(++S.n).padStart(4, '0')}${crypto.randomBytes(4).toString('hex')}`;
+  const S = { orders: {}, links: {}, payments: {}, byKey: {}, asked: [], deleted: [], sent: [], n: 0, down: false, skew: 0, stuck: false, lost: false, lag: false, odd: '', hook: null, onPay: true }, nid = (p) => `${p}${String(++S.n).padStart(4, '0')}${crypto.randomBytes(4).toString('hex')}`;
   const usd = (amount) => ({ amount, currency: 'USD' }), err = (status, code, field) => [status, { errors: [{ category: status === 401 ? 'AUTHENTICATION_ERROR' : 'INVALID_REQUEST_ERROR', code, field }] }];
   S.message = async (type, object, { key = ENV.SQUARE_WEBHOOK_KEY, url = `${SUPA}/functions/v1/square-webhook`, id = crypto.randomUUID(), sign, raw } = {}) => {
     const kind = type.split('.')[0], text = raw || JSON.stringify({ merchant_id: 'MSTAND', type, event_id: id, created_at: new Date().toISOString(), data: { type: kind, id: object.id, object: { [kind]: object } } });
@@ -103,9 +108,13 @@ async function square() {
       const id = nid('O'), link = { id: nid('L'), version: 1, order_id: id, url: `${S.base}/pay/${id}`, long_url: `${S.base}/pay/${id}`, created_at: new Date().toISOString() };
       S.orders[id] = { ...structuredClone(o), id, state: 'DRAFT', version: 1, total_tax_money: usd(tax), total_money: usd(sum + tax), net_amount_due_money: usd(sum + tax) };
       S.links[link.id] = { ...link, back: c.redirect_url, options: c };
-      const out = { payment_link: link, related_resources: { orders: [S.orders[id]] } }; if (b.idempotency_key) S.byKey[b.idempotency_key] = structuredClone(out); return [200, out];
+      const out = { payment_link: link, related_resources: { orders: [S.orders[id]] }, ...(S.odd ? { errors: [{ category: 'INVALID_REQUEST_ERROR', code: S.odd }] } : {}) }; if (b.idempotency_key) S.byKey[b.idempotency_key] = structuredClone(out); return [200, out];
     }
-    if (method === 'DELETE' && (m = p.match(/^\/v2\/online-checkout\/payment-links\/(\w+)$/))) { const l = S.links[m[1]]; if (!l || l.gone) return err(404, 'NOT_FOUND'); l.gone = true; S.deleted.push(m[1]); const o = S.orders[l.order_id]; if (o.state === 'DRAFT') { o.state = 'CANCELED'; return [200, { id: l.id, cancelled_order_id: o.id }]; } return [200, { id: l.id }]; }
+    if (method === 'DELETE' && (m = p.match(/^\/v2\/online-checkout\/payment-links\/(\w+)$/))) {
+      const l = S.links[m[1]]; if (!l || l.gone) return err(404, 'NOT_FOUND'); if (S.stuck) return err(500, 'INTERNAL_SERVER_ERROR');
+      l.gone = true; S.deleted.push(m[1]); const o = S.orders[l.order_id], open = o.state === 'DRAFT'; if (open && !S.lag) o.state = 'CANCELED';
+      return S.lost ? err(500, 'INTERNAL_SERVER_ERROR') : [200, { id: l.id, ...(open ? { cancelled_order_id: o.id } : {}) }];
+    }
     if (method === 'GET' && (m = p.match(/^\/v2\/orders\/(\w+)$/))) return S.orders[m[1]] ? [200, { order: S.orders[m[1]] }] : err(404, 'NOT_FOUND');
     if (method === 'GET' && (m = p.match(/^\/v2\/payments\/(\w+)$/))) return S.payments[m[1]] ? [200, { payment: S.payments[m[1]] }] : err(404, 'NOT_FOUND');
     return err(404, 'NOT_FOUND');

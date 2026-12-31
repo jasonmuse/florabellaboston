@@ -3,7 +3,7 @@
 //   { do: 'start' }   which flowers, how many, when. This prices it from the shop's own list and answers with Square's payment page
 //   { do: 'status' }  is this order paid (asks Square when it isn't sure)
 // It never trusts a price, a total or a "paid" from the page. Deploy it with verify_jwt off: buyers have no account.
-import { bostonDate, bostonTime, closeOrder, CORS, db, env, isLive, json, type Line, type Order, otherSquare, pickupDays, priceOrder, settle, type Shop, square, taxPercent } from '../_shared/florabella.ts';
+import { bostonDate, bostonTime, closeOrder, CORS, db, env, isLive, json, type Line, type Order, pickupDays, priceOrder, settle, type Shop, square, taxPercent } from '../_shared/florabella.ts';
 
 const text = (v: unknown, max: number): string => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const usPhone = (v: unknown): string | null => { const d = String(v ?? '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); return /^[2-9]\d{9}$/.test(d) ? `+1${d}` : null; };
@@ -34,12 +34,13 @@ async function start(shop: Shop, b: Record<string, unknown>, req: Request): Prom
   if (!name) return json({ error: 'name' }, 400);
   if (!phone) return json({ error: 'phone' }, 400);
 
-  // an earlier unpaid page of the same buyer (they went back and changed the vase): close it first, so two can't both be paid
+  // an earlier page of the same buyer (they went back and changed the vase). One page at a time, so two can't both be paid: no new one until the old one is really gone
   if (isToken(b.replaces)) {
     const old = await db<Order | null>('fb_find', { p_token: b.replaces });
-    if (old && old.state === 'waiting' && old.attempt !== b.attempt) {
-      const now = await closeOrder(old);
-      if (now.state !== 'closed' && now.state !== 'waiting') return json({ error: 'already_paid', token: now.token }, 409);
+    if (old && old.attempt !== b.attempt && old.state !== 'closed' && old.state !== 'refunded') {
+      const { order: now, pending } = old.state === 'waiting' ? await closeOrder(old) : { order: old, pending: false };
+      if (now.state === 'waiting' && !pending) return json({ error: 'still_open' }, 502); // Square didn't take it down
+      if (now.state !== 'closed') return json({ error: 'already_paid', token: now.token }, 409); // paid, or the bank is still busy with it: the page shows them that order
     }
   }
 
@@ -88,14 +89,16 @@ async function start(shop: Shop, b: Record<string, unknown>, req: Request): Prom
     payment_note: `Florabella F${o.no} · pickup ${say(pickup)}`.slice(0, 500),
   });
   const link = r.data?.payment_link, total = Number(r.data?.related_resources?.orders?.[0]?.total_money?.amount);
-  if ((r.data?.errors ?? []).some((e: { code?: string }) => e.code === 'INVALID_PHONE_NUMBER')) return json({ error: 'phone' }, 400); // ten digits, but Square knows no such number
-  if (!r.ok || !link?.id || !link?.url || !link?.order_id) return json({ error: 'square' }, 502);
+  const usable = r.ok && !!link?.id && !!link?.url && !!link?.order_id;
   // Square adds it up itself. With sales tax it may round a cent differently, and its own page shows that total before anyone pays; anything more is a mistake, so nobody gets to pay it.
-  if (!(tax ? Math.abs(total - priced.total) <= priced.lines.length : total === priced.total)) {
-    console.error('square total', total, 'ours', priced.total);
-    await square('DELETE', `/v2/online-checkout/payment-links/${encodeURIComponent(link.id)}`);
-    await db('fb_settle', { p_id: o.id, p_state: 'closed' });
-    return json({ error: 'square' }, 502);
+  const right = tax ? Math.abs(total - priced.total) <= priced.lines.length : total === priced.total;
+  if (!usable || !right) {
+    if (usable) console.error('square total', total, 'ours', priced.total);
+    if (link?.id) { // an error or a wrong total, and a page all the same: this press of Pay is over, and that page comes down before anyone sees it
+      await db('fb_settle', { p_id: o.id, p_state: 'closed' });
+      await square('DELETE', `/v2/online-checkout/payment-links/${encodeURIComponent(link.id)}`);
+    }
+    return r.errors.some((e) => e.code === 'INVALID_PHONE_NUMBER') ? json({ error: 'phone' }, 400) : json({ error: 'square' }, 502); // phone: ten digits, but Square knows no such number
   }
   const saved = await db<Order | null>('fb_link', { p_id: o.id, p_link: link.id, p_order: link.order_id, p_url: link.url, p_total: total, p_tax: priced.tax + total - priced.total });
   return saved ? json({ url: saved.pay_url, token: saved.token }) : json({ error: 'try_again' }, 409);
@@ -104,10 +107,7 @@ async function start(shop: Shop, b: Record<string, unknown>, req: Request): Prom
 /** Closes pages nobody finished, a few at a time, without making anyone wait for it. */
 function sweep(): void {
   const work = (async () => {
-    for (const o of await db<Order[]>('fb_stale')) {
-      if (o.square_link_id && !otherSquare(o)) await closeOrder(o).catch((e) => console.error('sweep', e instanceof Error ? e.message : '')); // one that won't close doesn't hold up the others
-      else await db('fb_settle', { p_id: o.id, p_state: 'closed' });
-    }
+    for (const o of await db<Order[]>('fb_stale')) await closeOrder(o).catch((e) => console.error('sweep', e instanceof Error ? e.message : '')); // one that won't close doesn't hold up the others
   })().catch((e) => console.error('sweep', e instanceof Error ? e.message : ''));
   // deno-lint-ignore no-explicit-any
   (globalThis as any).EdgeRuntime?.waitUntil?.(work);
