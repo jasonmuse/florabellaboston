@@ -95,6 +95,7 @@ async function square() {
       S.asked.push(b); if (b.idempotency_key && S.byKey[b.idempotency_key]) return [200, S.byKey[b.idempotency_key]];
       const o = b.order || {}, d = o.fulfillments?.[0]?.pickup_details || {}, c = b.checkout_options || {};
       if (o.location_id !== ENV.SQUARE_LOCATION_ID) return err(400, 'NOT_FOUND', 'order.location_id');
+      if (b.pre_populated_data?.buyer_phone_number === '+12005550000') return err(400, 'INVALID_PHONE_NUMBER', 'pre_populated_data.buyer_phone_number');
       if (!o.line_items?.length || o.line_items.some((l) => !l.name || !/^[1-9]\d*$/.test(l.quantity) || typeof l.quantity !== 'string' || !Number.isInteger(l.base_price_money?.amount) || l.base_price_money.currency !== 'USD')) return err(400, 'INVALID_VALUE', 'order.line_items');
       if (o.fulfillments?.length !== 1 || o.fulfillments[0].type !== 'PICKUP' || d.schedule_type !== 'SCHEDULED' || !(Date.parse(d.pickup_at) > Date.now()) || !d.recipient?.display_name || !/^PT\d+M$/.test(d.prep_time_duration) || (d.note || '').length > 500) return err(400, 'INVALID_VALUE', 'order.fulfillments');
       if ((o.reference_id || '').length > 40 || (b.payment_note || '').length > 500 || !/^https?:\/\//.test(c.redirect_url) || (b.pre_populated_data?.buyer_phone_number || '').length > 17) return err(400, 'VALUE_TOO_LONG');

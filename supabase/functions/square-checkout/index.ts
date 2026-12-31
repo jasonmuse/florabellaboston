@@ -88,6 +88,7 @@ async function start(shop: Shop, b: Record<string, unknown>, req: Request): Prom
     payment_note: `Florabella F${o.no} · pickup ${say(pickup)}`.slice(0, 500),
   });
   const link = r.data?.payment_link, total = Number(r.data?.related_resources?.orders?.[0]?.total_money?.amount);
+  if ((r.data?.errors ?? []).some((e: { code?: string }) => e.code === 'INVALID_PHONE_NUMBER')) return json({ error: 'phone' }, 400); // ten digits, but Square knows no such number
   if (!r.ok || !link?.id || !link?.url || !link?.order_id) return json({ error: 'square' }, 502);
   // Square adds it up itself. With sales tax it may round a cent differently, and its own page shows that total before anyone pays; anything more is a mistake, so nobody gets to pay it.
   if (!(tax ? Math.abs(total - priced.total) <= priced.lines.length : total === priced.total)) {
