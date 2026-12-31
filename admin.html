@@ -48,7 +48,9 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 6
 /* tabs */
 .seg,.two{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);margin-bottom:16px}
 .seg i,.two i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--green);transition:transform .4s var(--spring)}
-.seg[data-on="1"] i,.two[data-on="1"] i{transform:translateX(100%)}
+.two[data-on="1"] i{transform:translateX(100%)}
+.seg{grid-template-columns:repeat(var(--n,2),1fr)}
+.seg i{width:calc((100% - 8px)/var(--n,2));transform:translateX(calc(var(--i,0)*100%))}
 .seg button,.two button{position:relative;z-index:1;height:40px;border:0;background:none;font-weight:700;font-size:15px;transition:color .3s}
 .seg button[aria-selected=true],.two button[aria-checked=true]{color:#fff8e6}
 .two{margin-bottom:0}
@@ -106,6 +108,24 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 6
 .toast.on{transform:translate(-50%,0)}.toast button{border:0;background:none;color:var(--sun);font-weight:700}
 .saved{position:fixed;top:calc(66px + env(safe-area-inset-top));right:14px;z-index:30;padding:4px 10px;border-radius:999px;background:var(--green);color:#fff8e6;font-size:12px;font-weight:700;opacity:0;transform:translateY(-6px);transition:opacity .3s,transform .3s var(--spring)}
 .saved.on{opacity:1;transform:none}
+/* extras and hours */
+.h2{font:400 22px/1.15 var(--display);margin:28px 2px 4px}.h2:first-child{margin-top:4px}.h2+.sub{margin-bottom:12px}
+.ph svg{width:26px;height:26px;color:var(--link)}
+.ph .noimg{width:42px;height:42px}
+.pr input::placeholder{color:var(--red);opacity:1}
+[data-kind] .pr input:placeholder-shown{width:9ch!important}
+.day{display:grid;grid-template-columns:minmax(44px,auto) 1fr auto;align-items:center;gap:10px;min-height:56px;padding:8px 10px 8px 16px;border-radius:18px;background:var(--card);box-shadow:var(--shadow)}
+.day b{font-size:15px}
+.day .hrs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;transition:opacity .3s}
+.day .hrs span{color:var(--mut)}
+.day .off{color:var(--mut);font-size:14px}
+.day.new,.sp.new{opacity:0;transform:translateY(10px)}
+.day,.sp{transition:opacity .3s,transform .4s var(--spring)}
+.sel{width:100%;height:40px;padding:0 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:15px;font-weight:600;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;transition:border-color .25s}
+.sel:focus{outline:none;border-color:var(--green)}
+.sel.wide{height:50px;padding:0 14px;border-radius:14px;text-align:left;text-align-last:left;font-size:16px;background:var(--card)}
+.pct{display:flex;align-items:center;gap:8px;font-weight:700}.pct .in{width:110px;background:var(--card)}
+.shopon{display:flex;align-items:center;gap:12px;margin-bottom:6px}.shopon div{flex:1}.shopon b{display:block;font-size:16px}.shopon span{display:block;margin-top:2px;color:var(--mut);font-size:14px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
@@ -134,7 +154,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 6
   </section>
 
   <section data-k="app" hidden>
-    <div class="seg" role="tablist" data-on="0"><i aria-hidden="true"></i><button role="tab" aria-selected="true" data-tab="0">Flowers</button><button role="tab" aria-selected="false" data-tab="1">Specials</button></div>
+    <div class="seg" role="tablist" data-on="0"><i aria-hidden="true"></i><button role="tab" aria-selected="true" data-tab="0">Flowers</button><button role="tab" aria-selected="false" data-tab="1">Specials</button><button role="tab" aria-selected="false" data-tab="2" hidden>Extras</button><button role="tab" aria-selected="false" data-tab="3" hidden>Hours</button></div>
     <div data-k="p0">
       <p class="sub">Tap the switch when something sells out. Tap a name or price to change it.</p>
       <div class="list" data-k="flowers"></div>
@@ -145,6 +165,33 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 6
       <div class="list" data-k="specials"></div>
       <p class="hint">The homepage shows your first 6 specials.</p>
       <button class="add" data-new="special">+ New special</button>
+    </div>
+    <div data-k="p2" hidden>
+      <h2 class="h2">Vases</h2>
+      <p class="sub">The sizes people can pick, and what each one adds.</p>
+      <div class="list" data-k="vases"></div>
+      <button class="add" data-new="vase">+ Add a vase size</button>
+      <h2 class="h2">Extras</h2>
+      <p class="sub">Teddy bears, candy, chocolate. One shows in your shop once it has a price and its switch is on.</p>
+      <div class="list" data-k="addons"></div>
+      <button class="add" data-new="addon">+ Add an extra</button>
+      <p class="hint">Wine can’t be sold online until there’s a license for it.</p>
+    </div>
+    <div data-k="p3" hidden>
+      <div class="card shopon" data-k="online"><div><b>Online orders</b><span data-k="online-say">Checking…</span></div><button class="sw" role="switch" aria-checked="false" aria-label="Take online orders" data-pause hidden></button></div>
+      <h2 class="h2">Pickup hours</h2>
+      <p class="sub">People pick a time inside these. A day that’s off has no pickups.</p>
+      <div class="list" data-k="hours"></div>
+      <h2 class="h2">Closing dates</h2>
+      <p class="sub">Winter, holidays, a day away. No pickups on these days.</p>
+      <div class="list" data-k="closed"></div>
+      <button class="add" data-new="closing">+ Add closing dates</button>
+      <h2 class="h2">Time to get ready</h2>
+      <p class="sub">How long before a pickup does an order have to come in?</p>
+      <select class="sel wide" data-k="lead" aria-label="Time to get ready"></select>
+      <h2 class="h2">Sales tax</h2>
+      <p class="sub">What your register adds. Leave it empty if it adds none.</p>
+      <div class="pct"><input class="in" data-k="tax" inputmode="decimal" maxlength="6" aria-label="Sales tax, percent" placeholder="0">%</div>
     </div>
     <a class="reset" href="?start-over=1">Start over with the sample list</a>
     <button class="reset" data-out data-k="out" hidden>Sign out</button>
@@ -167,7 +214,7 @@ const plain = (n) => { const c = cents(+n || 0); return Number.isInteger(c) ? St
 const usd = (n) => '$' + plain(n);
 const num = (t) => parseFloat(String(t).replace(/[$\s]/g, '').replace(',', '.'));
 const PHOTOS =['rose_red', 'rose_pink', 'rose_white', 'rose_yellow', 'tulip_red', 'tulip_pink', 'tulip_purple', 'sunflower', 'daisy_orange', 'daisy_coral', 'lily_pink', 'lily_white', 'hydrangea', 'carnation', 'eucalyptus', 'babys'];
-const img = (p) => `<img src="p/${p}.webp" alt="" draggable="false">`;
+const img = (p) => (PHOTOS.includes(p) ? `<img src="p/${p}.webp" alt="" draggable="false">` : '<span class="noimg"></span>'); // no picture yet: a plain circle
 if (new URLSearchParams(location.search).has('start-over')) { try { sessionStorage.setItem('florabella.undo', JSON.stringify({ fl: JSON.parse(localStorage.getItem('florabella.flowers') || 'null'), sp: JSON.parse(localStorage.getItem('florabella.specials') || 'null') })); } catch (e) {} localStorage.removeItem('florabella.flowers'); localStorage.removeItem('florabella.specials'); history.replaceState(null, '', location.pathname); window.__startedOver = true; }
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); if (Array.isArray(v)) return v; } catch (e) {} return JSON.parse(JSON.stringify(d || [])); };
 const DB = window.FLORABELLA_DB || {}, LIVE = !!(DB.url && DB.key && window.supabase), SHOP = DB.shop || 'florabella';
@@ -175,13 +222,18 @@ const sb = LIVE ? window.supabase.createClient(DB.url, DB.key) : null;
 let fl = LIVE ? JSON.parse(JSON.stringify(window.FLORABELLA_FLOWERS || [])) : load('florabella.flowers', window.FLORABELLA_FLOWERS);
 let sp = LIVE ? JSON.parse(JSON.stringify(window.FLORABELLA_SPECIALS || [])) : load('florabella.specials', window.FLORABELLA_SPECIALS);
 const byId = (id) => fl.find((f) => f.id === id);
+// vase sizes, extras, hours, closing dates, sales tax (shop_state.settings). null while the database has no place for them (supabase/sql/1-orders.sql not run yet): then this page is just Flowers and Specials
+const EMPTY = { vases: [], wrap: { name: 'Paper wrap', price: 0, on: true }, addons: [], hours: {}, closed: [], lead: null, tax: null, paused: false };
+const tidy = (s) => { const o = { ...JSON.parse(JSON.stringify(EMPTY)), ...(s && typeof s === 'object' && !Array.isArray(s) ? s : {}) }; for (const k of ['vases', 'addons', 'closed']) if (!Array.isArray(o[k])) o[k] = []; if (!o.hours || typeof o.hours !== 'object') o.hours = {}; return o; };
+let set = null;
+if (!LIVE) { try { set = tidy(JSON.parse(localStorage.getItem('florabella.settings'))); } catch (e) { set = tidy(null); } }
 let savedT;
 function savedPill() { const s = $('[data-k=saved]'); s.classList.add('on'); clearTimeout(savedT); savedT = setTimeout(() => s.classList.remove('on'), 1200); }
 let pushT, pushing = Promise.resolve();
 function save() {
-  if (!LIVE) { localStorage.setItem('florabella.flowers', JSON.stringify(fl)); localStorage.setItem('florabella.specials', JSON.stringify(sp)); return savedPill(); }
+  if (!LIVE) { localStorage.setItem('florabella.flowers', JSON.stringify(fl)); localStorage.setItem('florabella.specials', JSON.stringify(sp)); if (set) localStorage.setItem('florabella.settings', JSON.stringify(set)); return savedPill(); }
   clearTimeout(pushT); pushT = setTimeout(() => { // one save for a burst of taps, sent in order
-    const body = { flowers: fl, specials: sp };
+    const body = { flowers: fl, specials: sp, ...(set ? { settings: set } : {}) };
     pushing = pushing.then(() => sb.from('shop_state').update(body).eq('id', SHOP).select('id')).then(({ data, error }) => {
       if (error) toast('Couldn\u2019t save. Check your connection and try again.');
       else if (!data || !data.length) toast('This email can\u2019t change the shop yet.');
@@ -193,11 +245,13 @@ const uid = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g,
 
 // sign in (pretend)
 const signed = () => sessionStorage.getItem('florabella.signedin') === '1';
-function showApp() { $('[data-k=signin]').hidden = true; $('[data-k=app]').hidden = false; $('[data-k=view]').hidden = false; drawFlowers(); drawSpecials(); }
+function showApp() { $('[data-k=signin]').hidden = true; $('[data-k=app]').hidden = false; $('[data-k=view]').hidden = false; drawFlowers(); drawSpecials(); if (set) { $('.seg').style.setProperty('--n', 4); $$('.seg button').forEach((b) => { b.hidden = false; }); drawItems(); drawHours(); hearOnline(); } }
 let entered = false;
 async function enter() { // signed in for real: read the shop as it is now, then open the editor
   if (entered) return; entered = true;
-  const { data, error } = await sb.from('shop_state').select('flowers,specials').eq('id', SHOP).maybeSingle();
+  let { data, error } = await sb.from('shop_state').select('flowers,specials,settings').eq('id', SHOP).maybeSingle();
+  if (error) ({ data, error } = await sb.from('shop_state').select('flowers,specials').eq('id', SHOP).maybeSingle()); // the database before the orders were added
+  else if (data) set = tidy(data.settings);
   if (!error && data) { if (Array.isArray(data.flowers) && data.flowers.length) fl = data.flowers; if (Array.isArray(data.specials)) sp = data.specials; }
   showApp();
 }
@@ -271,10 +325,12 @@ function showSent() { const el = $('[data-k=sent]'), b = document.createElement(
 { const em = $('#em'); em.addEventListener('input', () => { em.style.borderColor = ''; }); em.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendBtn.click(); }); }
 
 // flowers
+const has = (p) => p !== null && p !== undefined && p !== '' && +p >= 0, shown = (p) => (has(p) ? plain(p) : ''); // a price that isn't set yet stays empty, it isn't $0
+const stock = (f) => (f.inStock !== false ? 'In stock' : !(+f.price > 0) ? 'Needs a price' : !PHOTOS.includes(f.photo) ? 'Needs a picture' : 'Out of stock');
 function flowerRow(f) {
   const on = f.inStock !== false;
   return `<div class="row${on ? '' : ' oos'}" data-id="${esc(f.id)}"><span class="ph">${img(f.photo)}</span>
-    <div class="nm"><input value="${esc(f.name)}" aria-label="Name" data-edit="name" maxlength="40"><div class="pr">$<input value="${esc(plain(f.price))}" inputmode="decimal" aria-label="Price per stem" data-edit="price" maxlength="6" style="width:${plain(f.price).length + .6}ch">a stem<span class="st">${on ? 'In stock' : 'Out of stock'}</span></div></div>
+    <div class="nm"><input value="${esc(f.name)}" aria-label="Name" data-edit="name" maxlength="40"><div class="pr">$<input value="${esc(shown(f.price))}" inputmode="decimal" aria-label="Price per stem" data-edit="price" maxlength="6" placeholder="?" style="width:${Math.max(1, shown(f.price).length) + .6}ch">a stem<span class="st">${stock(f)}</span></div></div>
     <div class="ctl"><button class="sw" role="switch" aria-checked="${on}" aria-label="In stock" data-stock></button><button class="x" aria-label="Remove ${esc(f.name)}" data-del>&times;</button></div></div>`;
 }
 function drawFlowers() { $('[data-k=flowers]').innerHTML = fl.map(flowerRow).join(''); }
@@ -293,6 +349,60 @@ function specialCard(r) {
 }
 function drawSpecials() { $('[data-k=specials]').innerHTML = sp.map(specialCard).join('') || '<p class="sub">No specials yet.</p>'; }
 
+// vases and extras: a name, a price, a switch
+const ICON = { vase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8M9 3c0 4-3.5 5.5-3.5 10.5S8.500 21 12 21s6.500-2.500 6.500-7.500S15 7 15 3"/><path d="M6 12.500h12"/></svg>', wrap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l8 3 8-3-6 15h-4z"/><path d="M9.500 14.500h5"/></svg>', addon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M4 13.500h16M12 9c-4 0-5-5-2-5 1.500 0 2 2.500 2 5 0-2.500.5-5 2-5 3 0 2 5-2 5"/></svg>' };
+const DRINK = /\b(wines?|champagnes?|prosecco|cava|ros[e\u00e9]s?|beers?|ciders?|mimosas?|sangria|liquors?|spirits|vodka|whiske?y|tequila|rum|gin|alcohol|boozy?|bubbly)(?![\p{L}\d])/iu;
+const NOWINE = 'Wine can\u2019t be sold online until there\u2019s a license for it.';
+const lists = { vase: () => set.vases, addon: () => set.addons, wrap: () => [set.wrap] };
+const itemOf = (row) => lists[row.dataset.kind]().find((x) => (x.id || 'wrap') === row.dataset.id);
+const priced = (x, kind) => has(x.price) && (kind !== 'addon' || +x.price > 0); // a free vase or wrap is fine, a free extra is a price that's missing
+const forSale = (x, kind) => priced(x, kind) && (kind === 'addon' ? x.on === true : x.on !== false);
+const itemSay = (x, kind) => (!priced(x, kind) ? 'Needs a price' : !forSale(x, kind) ? 'Off' : +x.price ? 'On' : 'Free');
+const itemRow = (x, kind) => `<div class="row${forSale(x, kind) ? '' : ' oos'}" data-kind="${kind}" data-id="${esc(x.id || 'wrap')}"><span class="ph">${ICON[kind]}</span>
+    <div class="nm"><input value="${esc(x.name)}" aria-label="Name" data-item="name" maxlength="40"><div class="pr">$<input value="${esc(shown(x.price))}" inputmode="decimal" aria-label="Price of ${esc(x.name)}" data-item="price" maxlength="6" placeholder="set a price" style="width:${Math.max(1, shown(x.price).length) + .6}ch"><span class="st">${itemSay(x, kind)}</span></div></div>
+    <div class="ctl"><button class="sw" role="switch" aria-checked="${forSale(x, kind)}" aria-label="Sell ${esc(x.name)}" data-item-on></button>${kind === 'wrap' ? '' : `<button class="x" aria-label="Remove ${esc(x.name)}" data-item-del>&times;</button>`}</div></div>`;
+function drawItems() { $('[data-k=vases]').innerHTML = set.vases.map((v) => itemRow(v, 'vase')).join('') + itemRow(set.wrap, 'wrap'); $('[data-k=addons]').innerHTML = set.addons.map((a) => itemRow(a, 'addon')).join('') || '<p class="sub">No extras yet.</p>'; }
+function fitItem(row) { const x = itemOf(row), k = row.dataset.kind, on = forSale(x, k); row.classList.toggle('oos', !on); row.querySelector('.sw').setAttribute('aria-checked', String(on)); row.querySelector('.st').textContent = itemSay(x, k); }
+function itemSheet(kind) {
+  sheetDraft = { kind };
+  openSheet(`<h2>${kind === 'vase' ? 'Add a vase size' : 'Add an extra'}</h2>
+    <div class="f"><label for="ni-n">Name</label><input class="in" id="ni-n" maxlength="40" placeholder="${kind === 'vase' ? 'Extra large vase' : 'Teddy bear'}"></div>
+    <div class="f"><label for="ni-p">Price</label><input class="in" id="ni-p" inputmode="decimal" maxlength="6" placeholder="0.00"></div>
+    <button class="btn" data-save-item>Add it</button><button class="btn ghost" data-close>Cancel</button>`);
+}
+
+// hours, closing dates, time to get ready, sales tax
+const WEEK = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun']];
+const clock = (t) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; };
+const HALVES = Array.from({ length: 36 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`); // 6 AM to 11:30 PM
+const times = (v, label, d) => `<select class="sel" aria-label="${label}" data-hour="${d}">${[...new Set([...HALVES, v])].sort().map((x) => `<option value="${x}"${x === v ? ' selected' : ''}>${clock(x)}</option>`).join('')}</select>`;
+const isOpen = (h) => Array.isArray(h) && h.length === 2;
+const dayRow = ([k, n]) => { const h = set.hours[k], on = isOpen(h); return `<div class="day" data-day="${k}"><b>${n}</b>${on ? `<div class="hrs">${times(h[0], n + ' opens', 0)}<span>to</span>${times(h[1], n + ' closes', 1)}</div>` : '<span class="off">Closed</span>'}<button class="sw" role="switch" aria-checked="${on}" aria-label="${n}, open" data-day-on></button></div>`; };
+const dayFmt = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const LEADS = [[null, 'Choose one'], [30, '30 minutes'], [60, '1 hour'], [120, '2 hours'], [180, '3 hours'], [240, '4 hours'], [1440, '1 day'], [2880, '2 days']];
+function drawClosed() { $('[data-k=closed]').innerHTML = set.closed.map((c, i) => `<div class="day" data-closed="${i}" style="grid-template-columns:1fr auto"><div><b>${dayFmt(c.from)}${c.to && c.to !== c.from ? ` to ${dayFmt(c.to)}` : ''}</b>${c.note ? `<span class="off" style="display:block">${esc(c.note)}</span>` : ''}</div><button class="x" aria-label="Remove these dates" data-closed-del>&times;</button></div>`).join(''); }
+function drawHours() {
+  $('[data-k=hours]').innerHTML = WEEK.map(dayRow).join(''); drawClosed();
+  const own = set.lead !== null && !LEADS.some(([v]) => v === set.lead) ? [[set.lead, `${set.lead} minutes`]] : [];
+  $('[data-k=lead]').innerHTML = [...LEADS, ...own].map(([v, n]) => `<option value="${v === null ? '' : v}"${v === set.lead ? ' selected' : ''}>${n}</option>`).join('');
+  $('[data-k=tax]').value = set.tax ? String(set.tax) : '';
+}
+function closingSheet() {
+  sheetDraft = { kind: 'closing' };
+  openSheet(`<h2>Closing dates</h2>
+    <div class="f"><label for="nc-a">First day closed</label><input class="in" id="nc-a" type="date"></div>
+    <div class="f"><label for="nc-b">Last day closed</label><input class="in" id="nc-b" type="date"></div>
+    <div class="f"><label for="nc-n">Why (optional, people see it)</label><input class="in" id="nc-n" maxlength="40" placeholder="Closed for winter"></div>
+    <button class="btn" data-save-closing>Add these dates</button><button class="btn ghost" data-close>Cancel</button>`);
+}
+// is the shop taking orders? The server knows. Until Square is connected and tested the answer is "not open yet", and there's nothing here to press
+async function hearOnline() {
+  let r = null; if (LIVE) try { r = await (await fetch(DB.url + '/functions/v1/square-checkout', { method: 'POST', headers: { 'content-type': 'application/json', apikey: DB.key }, body: '{"do":"open"}' })).json(); } catch (e) {}
+  const open = !!r && (r.ordering === 'on' || r.ordering === 'paused'), sw = $('[data-pause]');
+  sw.hidden = !open; sw.setAttribute('aria-checked', String(!set.paused));
+  $('[data-k=online-say]').textContent = !open ? 'Not open yet. That comes after Square is connected.' : set.paused ? 'Paused. People can look, but not order.' : 'On. Paid orders show up in your Square app.';
+}
+
 // sheets
 let sheetDraft = null;
 function openSheet(html) { const ui = $('[data-k=ui]'); $('[data-k=sheet]').innerHTML = html; ui.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => ui.classList.add('open'))); }
@@ -310,7 +420,7 @@ function specialSheet(r) {
   sheetDraft = { kind: 'special', id: r ? r.id : null, s: r ? { ...r.s } : {}, mode: r && r.mode === 'wrap' ? 'wrap' : 'vase' };
   const wrap = sheetDraft.mode === 'wrap';
   // every flower stays in the list, sold out ones dimmed with a tag (they count in the total, so they must be seen and changeable); a flower Phil removed still shows if the special has it
-  const stemRow = (f, why) => `<div class="stem${why ? ' so' : ''}" data-sid="${esc(f.id)}">${why === 'removed' ? '<span class="noimg"></span>' : img(f.photo)}<div class="sn"><b>${esc(f.name)}${why === 'removed' ? '' : ` <span class="pp">${usd(f.price)}</span>`}</b>${why ? `<span class="sold">${why}</span>` : ''}</div><div class="stp"><button data-dec aria-label="One less">−</button><output>${sheetDraft.s[f.id] || 0}</output><button data-inc aria-label="One more"${why === 'removed' ? ' disabled' : ''}>+</button></div></div>`;
+  const stemRow = (f, why) => `<div class="stem${why ? ' so' : ''}" data-sid="${esc(f.id)}">${why === 'removed' ? '<span class="noimg"></span>' : img(f.photo)}<div class="sn"><b>${esc(f.name)}${why === 'removed' ? '' : ` <span class="pp">${+f.price > 0 ? usd(f.price) : 'no price yet'}</span>`}</b>${why ? `<span class="sold">${why}</span>` : ''}</div><div class="stp"><button data-dec aria-label="One less">−</button><output>${sheetDraft.s[f.id] || 0}</output><button data-inc aria-label="One more"${why === 'removed' ? ' disabled' : ''}>+</button></div></div>`;
   const rows = fl.map((f) => stemRow(f, f.inStock === false ? 'sold out' : '')).join('') + Object.keys(sheetDraft.s).filter((id) => !byId(id)).map((id) => stemRow({ id, name: 'Removed flower' }, 'removed')).join('');
   openSheet(`<h2>${r ? 'Edit special' : 'New special'}</h2>
     <div class="f"><label for="ns-n">Name</label><input class="in" id="ns-n" maxlength="40" value="${r ? esc(r.n) : ''}" placeholder="Valentine’s dozen"></div>
@@ -346,8 +456,17 @@ document.addEventListener('click', (e) => {
   else if (d.go === 'resend') sendCode(sentTo);
   else if (d.go === 'other') { boxes.forEach((b) => { b.value = ''; }); stepTo(1); $('#em').focus(); $('#em').select(); }
   else if ('out' in d) { sb.auth.signOut().then(() => location.reload()); }
-  else if ('tab' in d) { const n = d.tab; $('.seg').dataset.on = n; $$('.seg button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === n))); $('[data-k=p0]').hidden = n !== '0'; $('[data-k=p1]').hidden = n !== '1'; if (n === '1') drawSpecials(); }
-  else if ('stock' in d) { const row = t.closest('.row'), f = byId(row.dataset.id); f.inStock = f.inStock === false; t.setAttribute('aria-checked', String(f.inStock)); row.classList.toggle('oos', !f.inStock); row.querySelector('.st').textContent = f.inStock ? 'In stock' : 'Out of stock'; save(); }
+  else if ('tab' in d) { const n = d.tab; $('.seg').style.setProperty('--i', n); $$('.seg button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === n))); for (const i of '0123') $(`[data-k=p${i}]`).hidden = n !== i; if (n === '1') drawSpecials(); if (n === '3') hearOnline(); }
+  else if ('itemOn' in d) { const row = t.closest('.row'), x = itemOf(row), k = row.dataset.kind; if (!priced(x, k)) { toast('Give it a price first'); return row.querySelector('[data-item=price]').focus(); } if (DRINK.test(x.name)) return toast(NOWINE); x.on = !forSale(x, k); fitItem(row); save(); }
+  else if ('itemDel' in d) { const row = t.closest('.row'), l = lists[row.dataset.kind](), x = itemOf(row), i = l.indexOf(x); removeRow(row, () => { l.splice(l.indexOf(x), 1); save(); drawItems(); }); toast(`Removed ${x.name}`, () => { l.splice(i, 0, x); save(); drawItems(); popIn(`.row[data-kind][data-id="${CSS.escape(x.id)}"]`); }); }
+  else if (d.new === 'vase' || d.new === 'addon') itemSheet(d.new);
+  else if ('saveItem' in d) { const k = sheetDraft.kind, n = $('#ni-n').value.trim(), p = cents(num($('#ni-p').value)); if (!n) return $('#ni-n').focus(); if (DRINK.test(n)) return toast(NOWINE); if (!(p >= 0 && p < 1000) || (k === 'addon' && !p)) return $('#ni-p').focus(); const x = { id: uid(n), name: n, price: p, on: true }; lists[k]().push(x); save(); closeSheet(); drawItems(); popIn(`.row[data-kind][data-id="${CSS.escape(x.id)}"]`); toast(`Added ${n}`); }
+  else if ('dayOn' in d) { const row = t.closest('.day'), k = row.dataset.day, other = WEEK.map(([w]) => set.hours[w]).find(isOpen); set.hours[k] = isOpen(set.hours[k]) ? null : other ? [...other] : ['10:00', '18:00']; const box = document.createElement('div'); box.innerHTML = dayRow(WEEK.find(([w]) => w === k)); const nu = box.firstElementChild, inner = nu.children[1]; row.replaceWith(nu); inner.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320, easing: 'cubic-bezier(.22,1,.36,1)' }); nu.querySelector('.sw').focus({ preventScroll: true }); save(); }
+  else if (d.new === 'closing') closingSheet();
+  else if ('saveClosing' in d) { const a = $('#nc-a').value, b = $('#nc-b').value || a; if (!a) return $('#nc-a').focus(); if (b < a) { toast('The last day is before the first one'); return $('#nc-b').focus(); } set.closed.push({ from: a, to: b, note: $('#nc-n').value.trim() }); set.closed.sort((x, y) => (x.from < y.from ? -1 : 1)); save(); closeSheet(); drawClosed(); popIn(`[data-closed="${set.closed.findIndex((c) => c.from === a && c.to === b)}"]`); }
+  else if ('closedDel' in d) { const row = t.closest('[data-closed]'), i = +row.dataset.closed, c = set.closed[i]; removeRow(row, () => { set.closed.splice(set.closed.indexOf(c), 1); save(); drawClosed(); }); row.style.opacity = 0; row.style.transform = 'translateX(-24px)'; toast('Removed those dates', () => { set.closed.splice(i, 0, c); save(); drawClosed(); popIn(`[data-closed="${i}"]`); }); }
+  else if ('pause' in d) { set.paused = !set.paused; t.setAttribute('aria-checked', String(!set.paused)); save(); $('[data-k=online-say]').textContent = set.paused ? 'Paused. People can look, but not order.' : 'On. Paid orders show up in your Square app.'; }
+  else if ('stock' in d) { const row = t.closest('.row'), f = byId(row.dataset.id); if (f.inStock === false && !(+f.price > 0)) { toast('Give it a price first'); return row.querySelector('[data-edit=price]').focus(); } if (f.inStock === false && !PHOTOS.includes(f.photo)) return toast('It needs a picture first. Text Jason a photo.'); f.inStock = f.inStock === false; t.setAttribute('aria-checked', String(f.inStock)); row.classList.toggle('oos', !f.inStock); row.querySelector('.st').textContent = stock(f); save(); }
   else if ('del' in d) { const row = t.closest('.row'), i = fl.findIndex((f) => f.id === row.dataset.id), f = fl[i]; removeRow(row, () => { fl.splice(i, 1); save(); drawFlowers(); }); toast(`Removed ${f.name}`, () => { fl.splice(i, 0, f); save(); drawFlowers(); popIn(`.row[data-id="${CSS.escape(f.id)}"]`); }); }
   else if (d.new === 'flower') newFlowerSheet();
   else if (d.new === 'special') specialSheet(null);
@@ -361,17 +480,31 @@ document.addEventListener('click', (e) => {
   else if ('delSp' in d) { const card = t.closest('.sp'), i = sp.findIndex((x) => x.id === card.dataset.id), r = sp[i]; card.style.transition = 'opacity .3s,transform .4s var(--spring)'; card.style.opacity = 0; card.style.transform = 'translateX(-24px)'; setTimeout(() => { sp.splice(i, 1); save(); drawSpecials(); }, 350); toast(`Removed ${r.n}`, () => { sp.splice(i, 0, r); save(); drawSpecials(); }); }
   else if ('close' in d) closeSheet();
 });
+document.addEventListener('change', (e) => { // vases, extras, hours
+  const el = e.target; if (!set) return;
+  if (el.matches('[data-item]')) {
+    const row = el.closest('.row'), x = itemOf(row);
+    if (el.dataset.item === 'name') { const v = el.value.trim(); if (v && DRINK.test(v)) toast(NOWINE); if (v && !DRINK.test(v)) x.name = v.slice(0, 40); else el.value = x.name; }
+    else { const v = cents(num(el.value)), had = priced(x, row.dataset.kind); if (el.value.trim() === '' && row.dataset.kind === 'addon') { x.price = null; x.on = false; } else if (v >= 0 && v < 1000) { x.price = v; if (!had && row.dataset.kind === 'addon' && v > 0) x.on = true; } el.value = shown(x.price); fitPrice(el); fitItem(row); }
+  } else if (el.matches('[data-hour]')) {
+    const h = set.hours[el.closest('.day').dataset.day], i = +el.dataset.hour, was = h[i]; h[i] = el.value;
+    if (h[0] >= h[1]) { h[i] = was; el.value = was; return toast('It has to close after it opens'); }
+  } else if (el.matches('[data-k=lead]')) set.lead = el.value === '' ? null : +el.value;
+  else if (el.matches('[data-k=tax]')) { const v = num(el.value); if (el.value.trim() === '') set.tax = null; else if (v >= 0 && v < 20) set.tax = Math.round(v * 1000) / 1000 || null; else toast('That doesn\u2019t look like a tax rate'); el.value = set.tax ? String(set.tax) : ''; }
+  else return;
+  save();
+});
 document.addEventListener('change', (e) => {
   const inp = e.target.closest('[data-edit]'); if (!inp) return;
   const f = byId(inp.closest('.row').dataset.id);
   if (inp.dataset.edit === 'name') { const v = inp.value.trim(); if (v) f.name = v.slice(0, 40); else inp.value = f.name; }
-  else { const v = cents(num(inp.value)); if (v >= 0 && v < 1000) f.price = v; inp.value = plain(f.price); fitPrice(inp); }
+  else { const v = cents(num(inp.value)); if (v >= 0 && v < 1000) f.price = v; inp.value = shown(f.price); fitPrice(inp); inp.closest('.row').querySelector('.st').textContent = stock(f); }
   save();
 });
-const fitPrice = (inp) => { inp.style.width = inp.value.length + .6 + 'ch'; }; // the price box is only as wide as its number
-document.addEventListener('input', (e) => { if (e.target.matches('[data-edit=price]')) fitPrice(e.target); });
+const fitPrice = (inp) => { inp.style.width = Math.max(1, inp.value.length) + .6 + 'ch'; }; // the price box is only as wide as its number
+document.addEventListener('input', (e) => { if (e.target.matches('[data-edit=price],[data-item=price]')) fitPrice(e.target); });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && e.target.matches('[data-edit]')) e.target.blur();
+  if (e.key === 'Enter' && e.target.matches('[data-edit],[data-item],[data-k=tax]')) e.target.blur();
   if (e.key === 'Escape' && !$('[data-k=ui]').hidden) closeSheet();
   if (/^Arrow(Left|Right|Up|Down)$/.test(e.key) && e.target.matches('.two [role=radio]')) { e.preventDefault(); const o = $$('[role=radio]', e.target.parentNode).find((b) => b !== e.target); o.click(); o.focus(); } // a two-way switch: any arrow flips it
 });
