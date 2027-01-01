@@ -178,7 +178,7 @@ footer.site .fname{font:400 20px/1.1 var(--display);color:var(--ink)}
 
   <section class="step" aria-labelledby="h-addons">
     <div class="stephead"><span class="stepnum" aria-hidden="true">4</span><h2 id="h-addons">Make it a gift</h2></div>
-    <p class="stepnote">Add one of these and we will confirm its price when we call to confirm your order.</p>
+    <p class="stepnote">Add one of these and we will confirm its price when you call to confirm your order.</p>
     <div class="pickrow" id="addons"></div>
   </section>
 
@@ -352,7 +352,7 @@ ADDONS.forEach((a) => {
     '<span class="anote" style="display:block"></span></span>';
   b.querySelector(".aname").textContent = a.name;
   b.querySelector(".anote").textContent =
-    a.note + (price == null ? " · Ask us: we confirm the price on our call." : " · + " + money(price));
+    a.note + (price == null ? " · Ask us: we confirm the price when you call." : " · + " + money(price));
   b.addEventListener("click", () => { state.addons[a.id] = !state.addons[a.id]; render(); });
   addonsEl.appendChild(b);
 });
@@ -398,7 +398,7 @@ function render() {
   lines.push(["Wrap: " + paper + " paper, " + ribbon + " ribbon", "Free"]);
   ADDONS.forEach((a) => {
     if (!state.addons[a.id]) return;
-    lines.push([a.name, ADDON_PRICES[a.id] == null ? "Price on our call" : money(ADDON_PRICES[a.id])]);
+    lines.push([a.name, ADDON_PRICES[a.id] == null ? "Price when you call" : money(ADDON_PRICES[a.id])]);
   });
   $("summary-lines").innerHTML = lines.length
     ? lines.map((l) => '<div class="sline"><span class="sname"></span><span class="samt"></span></div>').join("")
@@ -410,7 +410,7 @@ function render() {
   $("total").textContent = money(t.total);
   $("summary-note").textContent =
     (t.stemCount ? t.stemCount + (t.stemCount === 1 ? " stem" : " stems") + " in your bouquet. " : "No stems yet. ") +
-    (t.addonsPending ? "Add-on prices are confirmed when we call, so they are not in the total yet." : "");
+    (t.addonsPending ? "Add-on prices are confirmed when you call, so they are not in the total yet." : "");
 }
 
 /* --- Checkout area: Square link when Phil's account exists, honest fallback until then --- */
@@ -438,6 +438,7 @@ function render() {
 /* --- Copy order summary (handy for the call or a text to the shop) --- */
 $("copy-btn").addEventListener("click", async () => {
   const t = totals();
+  if (!t.stemCount) { $("copied").textContent = "Pick your stems first, then copy your order."; return; }
   const paper = PAPERS.find((c) => c.id === state.paper).name;
   const ribbon = RIBBONS.find((c) => c.id === state.ribbon).name;
   const parts = ["Florabella order"];
